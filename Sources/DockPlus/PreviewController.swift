@@ -143,6 +143,9 @@ final class PreviewController {
                 // The refresh timer goes, though: with the panel down it has nothing to refresh.
                 refreshTimer?.invalidate()
                 refreshTimer = nil
+                // So does the reading: kept, the next show of this app would measure its CPU over
+                // the whole time the panel was down.
+                lastUsage = nil
                 // A capture that failed is not remembered as empty: with the dwell cleared instead,
                 // resting here does not retry (it would fail again, and log, every period), but
                 // moving off and back does.
