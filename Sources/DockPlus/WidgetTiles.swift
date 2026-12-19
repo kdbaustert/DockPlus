@@ -298,6 +298,56 @@ struct KeepAwakeTile: View {
     }
 }
 
+/// The whole Mac's CPU and memory use. A click opens Activity Monitor, for what is using them.
+struct SystemStatsTile: View {
+    let width: CGFloat
+    let height: CGFloat
+    private let widgets = WidgetsModel.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            row("CPU", widgets.cpuPercent)
+            row("MEM", widgets.memoryPercent)
+        }
+        .padding(.horizontal, 7)
+        .widgetTile(width: width, height: height)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: openActivityMonitor)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("System Stats")
+        .accessibilityValue(
+            "CPU \(widgets.cpuPercent.map { "\($0)%" } ?? "unknown"), "
+                + "memory \(widgets.memoryPercent.map { "\($0)%" } ?? "unknown")")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { openActivityMonitor() }
+        .contextMenu {
+            Button("Open Activity Monitor", action: openActivityMonitor)
+            Divider()
+            // The same setting as Settings ▸ Widgets ▸ System Stats.
+            Button("Remove from Dock") { DockSettings.shared.showsSystemStats = false }
+            Divider()
+            DockMenuFooter()
+        }
+    }
+
+    private func row(_ label: String, _ percent: Int?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(label)
+                .font(.system(size: 8, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, alignment: .leading)
+            Text(percent.map { "\($0)%" } ?? "--%")
+                .font(.system(size: height * 0.27, weight: .semibold).monospacedDigit())
+        }
+    }
+
+    private func openActivityMonitor() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor")
+        else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+}
+
 /// The next event today. Until access is granted it stands in for the permission instead: a click
 /// asks for it, or once refused, opens the pane in System Settings where it is given back.
 struct CalendarTile: View {

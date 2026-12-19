@@ -51,7 +51,7 @@ private struct WidgetGallery: View {
     private static let cards: [(name: String, title: String, width: CGFloat)] = [
         ("nowPlaying", "Now Playing", 150), ("weather", "Weather", 128), ("clock", "Clock", 84),
         ("calendar", "Calendar", 150), ("battery", "Battery", 84),
-        ("keepAwake", "Keep Awake", 108),
+        ("keepAwake", "Keep Awake", 108), ("systemStats", "System Stats", 84),
     ]
 
     var body: some View {
@@ -91,6 +91,7 @@ private struct WidgetGallery: View {
             case "calendar": CalendarTile(width: width, height: Self.tileHeight)
             case "battery": BatteryTile(width: width, height: Self.tileHeight)
             case "keepAwake": KeepAwakeTile(width: width, height: Self.tileHeight)
+            case "systemStats": SystemStatsTile(width: width, height: Self.tileHeight)
             default: EmptyView()
             }
         }

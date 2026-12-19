@@ -8,7 +8,7 @@ import Observation
 ///
 /// This file holds every source's state and wires the sources up; each source's behaviour lives in
 /// its own file (WidgetsClock, WidgetsWeather, WidgetsNowPlaying, WidgetsBattery, WidgetsCalendar,
-/// WidgetsKeepAwake).
+/// WidgetsKeepAwake, WidgetsSystemStats).
 /// An extension cannot add stored
 /// properties, so the state is here — and its setters are module-wide rather than `private` only so
 /// those files can write it. Views read it; nothing outside those files should assign it.
@@ -66,14 +66,20 @@ final class WidgetsModel {
     /// `keepAwakeUntil` as the tile shows it.
     var keepAwakeEnd = ""
 
+    // MARK: System stats
+    /// Percent of all cores; nil while the tile is off, and until a second sample gives a rate.
+    var cpuPercent: Int?
+    /// Activity Monitor's Memory Used, as a percent of the RAM; nil while the tile is off.
+    var memoryPercent: Int?
+
     /// Widgets are drawn on a bottom dock only (`DockModel.showItems`). On a side dock no tile shows,
     /// so none of them runs: keep awake held the display awake with nothing on screen to say so, and
     /// the weather went on fetching for a tile no one could see.
     var widgetsOnBar: Bool { settings.edge == .bottom }
 
-    /// Set while Settings' gallery shows the tiles, so the clock and battery previews read true with
-    /// the widget off. Only those two: they cost a minute timer and a power notice, where weather
-    /// would fetch, and now playing and the calendar would ask macOS for permission.
+    /// Set while Settings' gallery shows the tiles, so the clock, battery and system stats previews
+    /// read true with the widget off. Only those three: they cost a timer or a power notice, where
+    /// weather would fetch, and now playing and the calendar would ask macOS for permission.
     var isPreviewing = false
 
     @ObservationIgnored let settings: DockSettings
@@ -125,6 +131,9 @@ final class WidgetsModel {
     @ObservationIgnored var keepAwakeAssertion: IOPMAssertionID?
     /// The one-shot end of a timed keep-awake.
     @ObservationIgnored var keepAwakeTimer: Timer?
+    @ObservationIgnored var systemStatsTimer: Timer?
+    /// The previous CPU sample, which the next one is measured against.
+    @ObservationIgnored var cpuTicks: SystemStats.CPUTicks?
 
     init(settings: DockSettings) {
         self.settings = settings
@@ -161,6 +170,11 @@ final class WidgetsModel {
         } onChange: { [weak self] in
             self?.configureKeepAwake()
         }
+        observeContinuously(ownedBy: self) { [unowned self] in
+            _ = (settings.showsSystemStats, isPreviewing, settings.edge)
+        } onChange: { [weak self] in
+            self?.configureSystemStats()
+        }
         // The minute timer runs on a clock that stops during sleep, so after a wake it showed the
         // time the Mac went to sleep until it next fired — and then fired off the minute. A clock
         // or time zone change is the same problem without the sleep. A locale change joined them when
@@ -196,10 +210,12 @@ final class WidgetsModel {
         configureBattery()
         configureCalendar()
         configureKeepAwake()
+        configureSystemStats()
     }
 
     /// Stopped while nobody can see the dock; see AppDelegate. The timers that only repaint the
-    /// tiles go — the minute clock, the weather's quarter hour, the calendar's next change — where
+    /// tiles go — the minute clock, the weather's quarter hour, the calendar's next change, the
+    /// system stats' reads — where
     /// keep awake's end and the battery notice stay, since they do something or cost nothing. A
     /// player notice only notes that a poll is owed. Waking brings the clock and calendar up to date
     /// at once, the weather only if its reading has aged out, and the player if a poll is owed.
@@ -211,11 +227,14 @@ final class WidgetsModel {
             clockTimer = nil
             calendarTimer?.invalidate()
             calendarTimer = nil
+            systemStatsTimer?.invalidate()
+            systemStatsTimer = nil
             pauseWeather()
             return
         }
         configureClock()
         refreshCalendar()
+        configureSystemStats()
         resumeWeather()
         resumePlayer()
     }

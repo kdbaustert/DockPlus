@@ -73,16 +73,16 @@ final class DockLayoutTests: XCTestCase {
 
     func testWidgetOrderDropsDuplicatesKeepingFirst() {
         XCTAssertEqual(normalizedWidgetOrder(["clock", "weather", "clock", "nowPlaying", "weather"]),
-                       ["clock", "weather", "nowPlaying", "calendar", "battery", "keepAwake"])
+                       ["clock", "weather", "nowPlaying", "calendar", "battery", "keepAwake", "systemStats"])
     }
 
     // An order saved before a widget existed must still show that widget when it is turned on.
     func testWidgetOrderAppendsMissingInDefaultOrder() {
-        XCTAssertEqual(normalizedWidgetOrder(["weather"]), ["weather", "nowPlaying", "clock", "calendar", "battery", "keepAwake"])
+        XCTAssertEqual(normalizedWidgetOrder(["weather"]), ["weather", "nowPlaying", "clock", "calendar", "battery", "keepAwake", "systemStats"])
         XCTAssertEqual(normalizedWidgetOrder([]), canonicalWidgetOrder)
-        // Saved before the calendar, battery and keep awake existed: kept as dragged, the new ones after.
+        // Saved before the calendar, battery, keep awake and system stats existed: kept as dragged, the new ones after.
         XCTAssertEqual(normalizedWidgetOrder(["clock", "nowPlaying", "weather"]),
-                       ["clock", "nowPlaying", "weather", "calendar", "battery", "keepAwake"])
+                       ["clock", "nowPlaying", "weather", "calendar", "battery", "keepAwake", "systemStats"])
     }
 
     /// Appending is what keeps an upgraded order and a fresh install's default the same.
@@ -92,7 +92,7 @@ final class DockLayoutTests: XCTestCase {
 
     func testWidgetOrderDropsUnknownNames() {
         XCTAssertEqual(normalizedWidgetOrder(["stocks", "clock", "", "nowPlaying"]),
-                       ["clock", "nowPlaying", "weather", "calendar", "battery", "keepAwake"])
+                       ["clock", "nowPlaying", "weather", "calendar", "battery", "keepAwake", "systemStats"])
     }
 
     func testIndexOutsideRowIsNil() {

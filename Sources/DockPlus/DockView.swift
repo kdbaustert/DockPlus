@@ -62,6 +62,8 @@ struct DockView: View {
                             CalendarTile(width: size, height: metrics.iconSize).dockDraggable(item, model)
                         case .keepAwake:
                             KeepAwakeTile(width: size, height: metrics.iconSize).dockDraggable(item, model)
+                        case .systemStats:
+                            SystemStatsTile(width: size, height: metrics.iconSize).dockDraggable(item, model)
                         case .app, .folder, .trash:
                             DockIcon(
                                 item: item, size: size, isHovered: index == hovered, edge: edge,
@@ -404,7 +406,7 @@ private struct DockItemMenu: View {
             }
         case .spacer:
             Button("Remove from Dock") { model.unpin(item) }
-        case .separator, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake:
+        case .separator, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .systemStats:
             EmptyView()
         }
     }

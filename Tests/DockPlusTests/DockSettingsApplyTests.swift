@@ -64,6 +64,7 @@ final class DockSettingsApplyTests: XCTestCase {
             ("showsBattery", { $0.showsBattery.toggle() }),
             ("showsCalendar", { $0.showsCalendar.toggle() }),
             ("showsKeepAwake", { $0.showsKeepAwake.toggle() }),
+            ("showsSystemStats", { $0.showsSystemStats.toggle() }),
             ("widgetOrder", { $0.widgetOrder = Array(canonicalWidgetOrder.reversed()) }),
             ("weatherLocation", { $0.weatherLocation = "Lisbon" }),
             ("weatherLatitude", { $0.weatherLatitude = 38.7 }),

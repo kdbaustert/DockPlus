@@ -79,6 +79,7 @@ final class DockModelTests: XCTestCase {
         XCTAssertTrue(DockModel.isRemovableByDrag(app(safari)))
         XCTAssertTrue(DockModel.isRemovableByDrag(item(spacer, .spacer)))
         XCTAssertTrue(DockModel.isRemovableByDrag(item("widget:keepAwake", .keepAwake)))
+        XCTAssertTrue(DockModel.isRemovableByDrag(item("widget:systemStats", .systemStats)))
         XCTAssertFalse(DockModel.isRemovableByDrag(finder))
         XCTAssertFalse(DockModel.isRemovableByDrag(app(mail, pinned: false)))
     }

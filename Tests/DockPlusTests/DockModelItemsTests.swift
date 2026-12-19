@@ -143,6 +143,12 @@ final class DockModelItemsTests: XCTestCase {
         XCTAssertEqual(list.last?.kind, .keepAwake)
     }
 
+    func testSystemStatsWidgetHasItsKind() {
+        let list = items(enabledWidgets: ["systemStats"])
+        XCTAssertEqual(list.last?.id, "widget:systemStats")
+        XCTAssertEqual(list.last?.kind, .systemStats)
+    }
+
     /// An order saved before the battery and calendar existed still shows them, after the rest.
     func testOrderSavedBeforeNewWidgetsStillShowsThem() {
         let list = items(widgetOrder: ["clock", "weather", "nowPlaying"], enabledWidgets: ["clock", "battery", "calendar"])
