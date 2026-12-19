@@ -213,21 +213,54 @@ struct SettingsSlider: View {
     var step: Double = 1
     /// Shown in place of the bare number, for sliders whose unit is not points.
     var format: ((Double) -> String)?
+    @State private var typed = ""
+    @FocusState private var isTyping: Bool
 
     var body: some View {
-        SettingsRow(title: title, subtitle: subtitle, controlWidth: 190) {
+        SettingsRow(title: title, subtitle: subtitle, controlWidth: 240) {
             HStack(spacing: 8) {
                 Slider(value: stepped, in: range)
-                Text(format?(value) ?? "\(Int(value))")
+                // Shows the label with its unit; commits on Return or when the field loses focus.
+                TextField(title, text: $typed)
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    // Natural width, one line: "2.0 icons" wrapped to three lines in a fixed 30pt.
-                    .fixedSize()
-                    .frame(minWidth: 30, alignment: .trailing)
-                    .accessibilityHidden(true)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 64)
+                    .focused($isTyping)
+                    .onSubmit(commitTyped)
+                    .onChange(of: isTyping) { _, typing in
+                        if !typing { commitTyped() }
+                    }
             }
             .accessibilityValue(format?(value) ?? "\(Int(value)) points")
         }
+        .onAppear { typed = label }
+        .onChange(of: value) {
+            if !isTyping { typed = label }
+        }
+    }
+
+    private var label: String { format?(value) ?? "\(Int(value))" }
+
+    /// Anything `typedValue` can't read puts the label back.
+    private func commitTyped() {
+        if let new = Self.typedValue(typed, range: range, step: step, format: format) {
+            stepped.wrappedValue = new
+        }
+        typed = label
+    }
+
+    /// The number the text starts with, so "60", "60%" and "0.5s" all work, or the value whose
+    /// label it is, like Reach's "Wide". Not clamped or snapped; `stepped` does that.
+    static func typedValue(
+        _ text: String, range: ClosedRange<Double>, step: Double, format: ((Double) -> String)?
+    ) -> Double? {
+        if let number = Scanner(string: text).scanDouble(), number.isFinite { return number }
+        let name = text.trimmingCharacters(in: .whitespaces)
+        guard let format else { return nil }
+        return stride(from: range.lowerBound, through: range.upperBound, by: step)
+            .first { format($0).caseInsensitiveCompare(name) == .orderedSame }
     }
 
     /// Snapped on the way in rather than by handing `step` to the `Slider`, which would draw a tick
