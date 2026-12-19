@@ -117,7 +117,7 @@ private struct DockIcon: View {
     private static let dotSize: CGFloat = 4
 
     private var hasRunningTile: Bool {
-        model.settings.showsRunningDots && item.isRunning && item.kind == .app
+        model.settings.showsRunningTiles && item.isRunning && item.kind == .app
     }
 
     /// How far the tile reaches past the icon toward the screen edge: 1 pt short of the bar's edge.
@@ -125,7 +125,7 @@ private struct DockIcon: View {
 
     /// The frontmost app's tile in the accent colour; a hovered one in the hover highlight's tint.
     private var runningTileGlass: Glass {
-        if let pid = item.pid, pid == model.lastFrontmostPID {
+        if let pid = item.pid, pid == model.frontmostPID {
             return .regular.tint(.accentColor.opacity(0.35))
         }
         if isHovered, model.settings.hoverIntensity > 0 {

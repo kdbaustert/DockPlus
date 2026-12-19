@@ -161,7 +161,7 @@ extension DockSettings {
             weatherFahrenheit: weatherFahrenheit,
             clock24Hour: clock24Hour, barTint: barTint, barTintIntensity: barTintIntensity,
             barCornerRadius: barCornerRadius, iconShadows: iconShadows,
-            showsRunningDots: showsRunningDots, runningDotColor: runningDotColor,
+            showsRunningDots: showsRunningTiles, runningDotColor: runningDotColor,
             showsMenuBarIcon: showsMenuBarIcon, pinnedApps: pinnedApps, stacks: stacks, stackSorts: stackSorts,
             stackDisplays: stackDisplays, hiddenApps: hiddenApps, showsRecentApps: showsRecentApps
         )
@@ -217,7 +217,7 @@ extension DockSettings {
         if let v = p.barTintIntensity, v != barTintIntensity { barTintIntensity = v }
         if let v = p.barCornerRadius, v != barCornerRadius { barCornerRadius = v }
         if let v = p.iconShadows, v != iconShadows { iconShadows = v }
-        if let v = p.showsRunningDots, v != showsRunningDots { showsRunningDots = v }
+        if let v = p.showsRunningDots, v != showsRunningTiles { showsRunningTiles = v }
         if let v = p.runningDotColor, v != runningDotColor { runningDotColor = v }
         if let v = p.showsMenuBarIcon, v != showsMenuBarIcon { showsMenuBarIcon = v }
         if let v = p.pinnedApps, v != pinnedApps { pinnedApps = v }

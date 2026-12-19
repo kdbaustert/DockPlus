@@ -146,8 +146,9 @@ final class DockSettings {
     var barTintIntensity: Double { didSet { store.set(barTintIntensity, forKey: "barTintIntensity") } }
     var barCornerRadius: Double { didSet { store.set(barCornerRadius, forKey: "barCornerRadius") } }
     var iconShadows: Bool { didSet { store.set(iconShadows, forKey: "iconShadows") } }
-    /// The little dot under running apps — off by default; it was removed once by request.
-    var showsRunningDots: Bool { didSet { store.set(showsRunningDots, forKey: "showsRunningDots") } }
+    /// The glass tile behind each running app, with a dot for each window. Off by default. Stored
+    /// and synced under its first name, "showsRunningDots", so a saved setting still loads.
+    var showsRunningTiles: Bool { didSet { store.set(showsRunningTiles, forKey: "showsRunningDots") } }
     /// The running tiles' window dots. Empty means the plain label colour.
     var runningDotColor: String { didSet { store.set(runningDotColor, forKey: "runningDotColor") } }
     var showsMenuBarIcon: Bool { didSet { store.set(showsMenuBarIcon, forKey: "showsMenuBarIcon") } }
@@ -384,7 +385,7 @@ final class DockSettings {
         barTintIntensity = Self.ranged(store, "barTintIntensity", Self.barTintIntensityRange)
         barCornerRadius = Self.ranged(store, "barCornerRadius", Self.barCornerRadiusRange)
         iconShadows = store.bool(forKey: "iconShadows")
-        showsRunningDots = store.bool(forKey: "showsRunningDots")
+        showsRunningTiles = store.bool(forKey: "showsRunningDots")
         runningDotColor = store.string(forKey: "runningDotColor") ?? ""
         showsMenuBarIcon = store.bool(forKey: "showsMenuBarIcon")
         syncsWithICloud = store.bool(forKey: "syncsWithICloud")

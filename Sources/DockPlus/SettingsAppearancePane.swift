@@ -47,7 +47,7 @@ struct AppearancePane: View {
                 SettingsToggle(
                     title: "Running app tiles",
                     subtitle: "A glass tile behind each running app, with a dot for each of its windows on this Desktop. The frontmost app's tile takes the accent colour.",
-                    isOn: $settings.showsRunningDots)
+                    isOn: $settings.showsRunningTiles)
                 SettingsRow(title: "Dot colour", subtitle: "Reset returns to the label colour.") {
                     HStack(spacing: 8) {
                         ColorPicker("", selection: Binding(
@@ -59,7 +59,7 @@ struct AppearancePane: View {
                             .disabled(settings.runningDotColor.isEmpty)
                     }
                 }
-                .disabled(!settings.showsRunningDots)
+                .disabled(!settings.showsRunningTiles)
             }
         }
     }

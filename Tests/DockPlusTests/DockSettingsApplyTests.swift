@@ -75,7 +75,7 @@ final class DockSettingsApplyTests: XCTestCase {
             ("barTintIntensity", { $0.barTintIntensity = 45 }),
             ("barCornerRadius", { $0.barCornerRadius = 20 }),
             ("iconShadows", { $0.iconShadows.toggle() }),
-            ("showsRunningDots", { $0.showsRunningDots.toggle() }),
+            ("showsRunningDots", { $0.showsRunningTiles.toggle() }),
             ("runningDotColor", { $0.runningDotColor = "#00AAFF" }),
             ("showsMenuBarIcon", { $0.showsMenuBarIcon.toggle() }),
             ("pinnedApps", { $0.pinnedApps = ["/Applications/Mail.app", "/Applications/Notes.app"] }),

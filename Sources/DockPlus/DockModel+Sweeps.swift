@@ -89,7 +89,7 @@ extension DockModel {
     /// Assigned only when a count changed: every running tile reads the counts, and assigning an
     /// equal dictionary would still redraw them all each beat.
     func refreshWindowCounts() {
-        let counts = settings.showsRunningDots ? Self.onScreenWindowCounts() : [:]
+        let counts = settings.showsRunningTiles ? Self.onScreenWindowCounts() : [:]
         if counts != windowCounts { windowCounts = counts }
     }
 

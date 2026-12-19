@@ -167,9 +167,10 @@ final class DockModel {
     @ObservationIgnored private var maintenanceBeats = 0
     /// The frontmost app's pid and its windows (see `windowSignature`) at the last beat.
     @ObservationIgnored private var lastWindowSignature: [Int] = []
-    /// The frontmost app at the last activation — the app a switch just left, whose windows the
-    /// activation sweep must still ask about. Observed: its running tile takes the accent colour.
-    private(set) var lastFrontmostPID: pid_t?
+    /// The frontmost app, as of the last activation. Observed: its running tile takes the accent
+    /// colour. Inside the activation observer it still names the app the switch just left, whose
+    /// windows that sweep must also ask about.
+    private(set) var frontmostPID: pid_t?
     /// Each app's ordinary windows on screen, by pid, for the dots in its running tile. Empty while
     /// the tiles are off. Not `private(set)`: `refreshWindowCounts` sets it from DockModel+Sweeps.swift.
     var windowCounts: [pid_t: Int] = [:]
@@ -244,15 +245,15 @@ final class DockModel {
         // its 0.3 s timeout), all serialized ahead of any right-click's window list. Badges too:
         // switching to an app is usually reading what its badge counted, and the count should clear
         // then, not at the next slow sweep.
-        lastFrontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) {
             [weak self] note in
             let activated = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
                 .processIdentifier
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let pids = Set([activated, self.lastFrontmostPID].compactMap(\.self))
-                self.lastFrontmostPID = activated ?? self.lastFrontmostPID
+                let pids = Set([activated, self.frontmostPID].compactMap(\.self))
+                self.frontmostPID = activated ?? self.frontmostPID
                 self.refreshMinimizedWindows(only: pids.isEmpty ? nil : pids)
                 self.refreshBadges()
                 self.refreshWindowCounts()
