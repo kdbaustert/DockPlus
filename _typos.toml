@@ -1,0 +1,8 @@
+# typos reads the nearest config and merges nothing, so this file replaces
+# ~/.typos.toml for the repo. Copy an entry from there if a check here needs it.
+
+[default.extend-identifiers]
+# The field of mach_timebase_info_data_t, in ProcessUsage.swift.
+numer = "numer"
+# North Dakota, in the weather widget's table of states.
+ND = "ND"
