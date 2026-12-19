@@ -25,24 +25,12 @@ struct AppearancePane: View {
                     value: $settings.dockPadding, range: DockSettings.dockPaddingRange)
             }
             SettingsSection(title: "Theme", anchor: SettingsAnchor.theme) {
-                SettingsRow(title: "Bar tint", subtitle: "A colour washed over the glass. Reset returns to plain glass.") {
-                    HStack(spacing: 8) {
-                        ColorPicker("", selection: Binding(
-                            get: { Color(hex: settings.barTint) ?? .clear },
-                            set: { settings.barTint = $0.hexString ?? settings.barTint }
-                        ), supportsOpacity: false)
-                        .labelsHidden()
-                        Button("Reset") { settings.barTint = "" }
-                            .disabled(settings.barTint.isEmpty)
-                    }
-                }
-                SettingsSlider(
-                    title: "Tint intensity",
-                    value: $settings.barTintIntensity, range: DockSettings.barTintIntensityRange,
-                    format: { "\(Int($0))%" })
-                    .disabled(settings.barTint.isEmpty)
                 SettingsSlider(
                     title: "Corner radius", value: $settings.barCornerRadius, range: DockSettings.barCornerRadiusRange)
+                SettingsSlider(
+                    title: "Bar opacity", subtitle: "How solid the glass behind the icons looks. The icons stay solid.",
+                    value: $settings.barOpacity, range: DockSettings.barOpacityRange,
+                    format: { "\(Int($0))%" })
                 SettingsToggle(title: "Icon shadows", isOn: $settings.iconShadows)
                 SettingsToggle(
                     title: "Running app tiles",

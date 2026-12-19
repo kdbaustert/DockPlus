@@ -47,16 +47,16 @@ final class PortableSettingsTests: XCTestCase {
     /// A file landing in the second before this Mac's write: what the other Mac changed comes in,
     /// this Mac's unsent edit stays, and where both changed a setting the file wins.
     func testMergeKeepsUnsentEditsAndTakesTheirs() {
-        let base = PortableSettings(iconSize: 48, magnifies: true, barTint: "none")
-        let local = PortableSettings(iconSize: 64, magnifies: false, barTint: "none")
-        let remote = PortableSettings(iconSize: 48, magnifies: true, showsKeepAwake: true, barTint: "blue")
+        let base = PortableSettings(iconSize: 48, magnifies: true, runningDotColor: "none")
+        let local = PortableSettings(iconSize: 64, magnifies: false, runningDotColor: "none")
+        let remote = PortableSettings(iconSize: 48, magnifies: true, showsKeepAwake: true, runningDotColor: "blue")
         let merged = PortableSettings.merged(local: local, remote: remote, base: base)
         XCTAssertEqual(merged.iconSize, 64)
         XCTAssertEqual(merged.magnifies, false)
-        XCTAssertEqual(merged.barTint, "blue")
+        XCTAssertEqual(merged.runningDotColor, "blue")
         XCTAssertEqual(merged.showsKeepAwake, true)
 
-        let conflicting = PortableSettings(iconSize: 32, magnifies: true, barTint: "none")
+        let conflicting = PortableSettings(iconSize: 32, magnifies: true, runningDotColor: "none")
         XCTAssertEqual(PortableSettings.merged(local: local, remote: conflicting, base: base).iconSize, 32)
         // Nothing changed on this Mac: the file applies whole, as before.
         XCTAssertEqual(PortableSettings.merged(local: base, remote: remote, base: base), remote)
@@ -85,7 +85,7 @@ final class PortableSettingsTests: XCTestCase {
         let hostile = try PortableSettings.decoded(from: Data(#"""
             {"iconSize": 1e20, "iconPadding": -5, "dockPadding": 99, "magnifyAmount": 0.1,
              "magnifyReach": 50, "hoverIntensity": -1, "previewDelay": 1e20, "revealSensitivity": 0,
-             "revealDelay": -3, "hideDelay": 7, "revealSpeed": 0, "hideSpeed": 1e20}
+             "revealDelay": -3, "hideDelay": 7, "revealSpeed": 0, "hideSpeed": 1e20, "barOpacity": 0}
             """#.utf8)).clamped()
         XCTAssertEqual(hostile.iconSize, 128)
         XCTAssertEqual(hostile.iconPadding, 0)
@@ -98,6 +98,7 @@ final class PortableSettingsTests: XCTestCase {
         XCTAssertEqual(hostile.revealDelay, 0)
         XCTAssertEqual(hostile.hideDelay, 2)
         XCTAssertEqual(hostile.revealSpeed, 0.25)
+        XCTAssertEqual(hostile.barOpacity, 20)
         XCTAssertEqual(hostile.hideSpeed, 4)
     }
 

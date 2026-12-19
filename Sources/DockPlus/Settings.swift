@@ -141,10 +141,9 @@ final class DockSettings {
     /// disagree. A template, not a pattern: the 24-hour switch picks the hour cycle and the locale
     /// picks the rest (separator, AM/PM text and where it sits), see `DateFormatter.localized`.
     var timeTemplate: String { clock24Hour ? "Hmm" : "hmma" }
-    // Theme. An empty tint means the plain glass.
-    var barTint: String { didSet { store.set(barTint, forKey: "barTint") } }
-    var barTintIntensity: Double { didSet { store.set(barTintIntensity, forKey: "barTintIntensity") } }
+    // Theme.
     var barCornerRadius: Double { didSet { store.set(barCornerRadius, forKey: "barCornerRadius") } }
+    var barOpacity: Double { didSet { store.set(barOpacity, forKey: "barOpacity") } }
     var iconShadows: Bool { didSet { store.set(iconShadows, forKey: "iconShadows") } }
     /// The glass tile behind each running app, with a dot for each window. Off by default. Stored
     /// and synced under its first name, "showsRunningDots", so a saved setting still loads.
@@ -250,9 +249,8 @@ final class DockSettings {
         "weatherLongitude": 0.0,
         "weatherFahrenheit": localeUsesFahrenheit(),
         "clock24Hour": localeUses24Hour(),
-        "barTint": "",
-        "barTintIntensity": 20.0,
         "barCornerRadius": 16.0,
+        "barOpacity": 80.0,
         "iconShadows": false,
         "showsRunningDots": false,
         "runningDotColor": "",
@@ -310,8 +308,8 @@ final class DockSettings {
     nonisolated static let revealSpeedRange: ClosedRange<Double> = 0.25...4
     nonisolated static let hideSpeedRange: ClosedRange<Double> = 0.25...4
     nonisolated static let previewDelayRange: ClosedRange<Double> = 0...2
-    nonisolated static let barTintIntensityRange: ClosedRange<Double> = 0...60
     nonisolated static let barCornerRadiusRange: ClosedRange<Double> = 8...24
+    nonisolated static let barOpacityRange: ClosedRange<Double> = 20...100
     nonisolated static let weatherLatitudeRange: ClosedRange<Double> = -90...90
     nonisolated static let weatherLongitudeRange: ClosedRange<Double> = -180...180
 
@@ -381,9 +379,8 @@ final class DockSettings {
         weatherLongitude = Self.ranged(store, "weatherLongitude", Self.weatherLongitudeRange)
         weatherFahrenheit = store.bool(forKey: "weatherFahrenheit")
         clock24Hour = store.bool(forKey: "clock24Hour")
-        barTint = store.string(forKey: "barTint") ?? ""
-        barTintIntensity = Self.ranged(store, "barTintIntensity", Self.barTintIntensityRange)
         barCornerRadius = Self.ranged(store, "barCornerRadius", Self.barCornerRadiusRange)
+        barOpacity = Self.ranged(store, "barOpacity", Self.barOpacityRange)
         iconShadows = store.bool(forKey: "iconShadows")
         showsRunningTiles = store.bool(forKey: "showsRunningDots")
         runningDotColor = store.string(forKey: "runningDotColor") ?? ""

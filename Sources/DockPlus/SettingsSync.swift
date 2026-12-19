@@ -46,9 +46,8 @@ struct PortableSettings: Codable, Equatable {
     var weatherLongitude: Double?
     var weatherFahrenheit: Bool?
     var clock24Hour: Bool?
-    var barTint: String?
-    var barTintIntensity: Double?
     var barCornerRadius: Double?
+    var barOpacity: Double?
     var iconShadows: Bool?
     var showsRunningDots: Bool?
     var runningDotColor: String?
@@ -123,8 +122,8 @@ struct PortableSettings: Codable, Equatable {
         p.iconPadding = clamp(iconPadding, DockSettings.iconPaddingRange)
         p.dockPadding = clamp(dockPadding, DockSettings.dockPaddingRange)
         p.magnifyAmount = clamp(magnifyAmount, DockSettings.magnifyAmountRange)
-        p.barTintIntensity = clamp(barTintIntensity, DockSettings.barTintIntensityRange)
         p.barCornerRadius = clamp(barCornerRadius, DockSettings.barCornerRadiusRange)
+        p.barOpacity = clamp(barOpacity, DockSettings.barOpacityRange)
         p.weatherLatitude = clamp(weatherLatitude, DockSettings.weatherLatitudeRange)
         p.weatherLongitude = clamp(weatherLongitude, DockSettings.weatherLongitudeRange)
         p.magnifyReach = clamp(magnifyReach, DockSettings.magnifyReachRange)
@@ -159,8 +158,8 @@ extension DockSettings {
             widgetOrder: widgetOrder, weatherLocation: weatherLocation,
             weatherLatitude: weatherLatitude, weatherLongitude: weatherLongitude,
             weatherFahrenheit: weatherFahrenheit,
-            clock24Hour: clock24Hour, barTint: barTint, barTintIntensity: barTintIntensity,
-            barCornerRadius: barCornerRadius, iconShadows: iconShadows,
+            clock24Hour: clock24Hour,
+            barCornerRadius: barCornerRadius, barOpacity: barOpacity, iconShadows: iconShadows,
             showsRunningDots: showsRunningTiles, runningDotColor: runningDotColor,
             showsMenuBarIcon: showsMenuBarIcon, pinnedApps: pinnedApps, stacks: stacks, stackSorts: stackSorts,
             stackDisplays: stackDisplays, hiddenApps: hiddenApps, showsRecentApps: showsRecentApps
@@ -213,9 +212,8 @@ extension DockSettings {
         if let v = p.weatherLongitude, v != weatherLongitude { weatherLongitude = v }
         if let v = p.weatherFahrenheit, v != weatherFahrenheit { weatherFahrenheit = v }
         if let v = p.clock24Hour, v != clock24Hour { clock24Hour = v }
-        if let v = p.barTint, v != barTint { barTint = v }
-        if let v = p.barTintIntensity, v != barTintIntensity { barTintIntensity = v }
         if let v = p.barCornerRadius, v != barCornerRadius { barCornerRadius = v }
+        if let v = p.barOpacity, v != barOpacity { barOpacity = v }
         if let v = p.iconShadows, v != iconShadows { iconShadows = v }
         if let v = p.showsRunningDots, v != showsRunningTiles { showsRunningTiles = v }
         if let v = p.runningDotColor, v != runningDotColor { runningDotColor = v }

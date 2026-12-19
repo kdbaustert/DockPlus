@@ -25,15 +25,9 @@ struct DockView: View {
                     width: horizontal ? layout.length : metrics.thickness,
                     height: horizontal ? metrics.thickness : layout.length
                 )
-                .glassEffect(.regular, in: .rect(cornerRadius: settings.barCornerRadius))
-                // The tint sits over the glass, so the desktop still shows through the colour.
-                .overlay {
-                    if let tint = Color(hex: settings.barTint) {
-                        RoundedRectangle(cornerRadius: settings.barCornerRadius, style: .continuous)
-                            .fill(tint.opacity(settings.barTintIntensity / 100))
-                            .allowsHitTesting(false)
-                    }
-                }
+                .glassEffect(.clear, in: .rect(cornerRadius: settings.barCornerRadius))
+                // Fades only the bar; the icons sit in their own layer above it.
+                .opacity(settings.barOpacity / 100)
                 .contentShape(Rectangle())
                 .accessibilityLabel("Dock")
                 .contextMenu {
