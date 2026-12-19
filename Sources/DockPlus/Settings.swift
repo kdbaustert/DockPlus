@@ -148,6 +148,8 @@ final class DockSettings {
     var iconShadows: Bool { didSet { store.set(iconShadows, forKey: "iconShadows") } }
     /// The little dot under running apps — off by default; it was removed once by request.
     var showsRunningDots: Bool { didSet { store.set(showsRunningDots, forKey: "showsRunningDots") } }
+    /// The running tiles' window dots. Empty means the plain label colour.
+    var runningDotColor: String { didSet { store.set(runningDotColor, forKey: "runningDotColor") } }
     var showsMenuBarIcon: Bool { didSet { store.set(showsMenuBarIcon, forKey: "showsMenuBarIcon") } }
     /// Keep the portable settings in iCloud Drive — see SettingsSync. Per Mac, never synced itself.
     var syncsWithICloud: Bool { didSet { store.set(syncsWithICloud, forKey: "syncsWithICloud") } }
@@ -252,6 +254,7 @@ final class DockSettings {
         "barCornerRadius": 16.0,
         "iconShadows": false,
         "showsRunningDots": false,
+        "runningDotColor": "",
         "showsMenuBarIcon": true,
         "syncsWithICloud": false,
         "displayMode": DisplayMode.primary.rawValue,
@@ -382,6 +385,7 @@ final class DockSettings {
         barCornerRadius = Self.ranged(store, "barCornerRadius", Self.barCornerRadiusRange)
         iconShadows = store.bool(forKey: "iconShadows")
         showsRunningDots = store.bool(forKey: "showsRunningDots")
+        runningDotColor = store.string(forKey: "runningDotColor") ?? ""
         showsMenuBarIcon = store.bool(forKey: "showsMenuBarIcon")
         syncsWithICloud = store.bool(forKey: "syncsWithICloud")
         displayMode = DisplayMode(rawValue: store.string(forKey: "displayMode") ?? "") ?? .primary

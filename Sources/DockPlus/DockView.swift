@@ -114,6 +114,43 @@ private struct DockIcon: View {
     /// the track would restart at its first keyframe, out of step with the rest timer.
     @State private var isBouncing = false
 
+    private static let dotSize: CGFloat = 4
+
+    private var hasRunningTile: Bool {
+        model.settings.showsRunningDots && item.isRunning && item.kind == .app
+    }
+
+    /// How far the tile reaches past the icon toward the screen edge: 1 pt short of the bar's edge.
+    private var runningTileReach: CGFloat { model.metrics.padding - 1 }
+
+    /// The frontmost app's tile in the accent colour; a hovered one in the hover highlight's tint.
+    private var runningTileGlass: Glass {
+        if let pid = item.pid, pid == model.lastFrontmostPID {
+            return .regular.tint(.accentColor.opacity(0.35))
+        }
+        if isHovered, model.settings.hoverIntensity > 0 {
+            return .regular.tint(.primary.opacity(model.settings.hoverIntensity / 100))
+        }
+        return .regular
+    }
+
+    /// One dot per window, up to three, then a plus for the rest. In a row along the bar.
+    private func windowDots(_ count: Int) -> some View {
+        let color = Color(hex: model.settings.runningDotColor) ?? .primary.opacity(0.75)
+        let layout = edge == .bottom ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 2))
+        return layout {
+            ForEach(0..<min(count, 3), id: \.self) { _ in
+                Circle().fill(color).frame(width: Self.dotSize, height: Self.dotSize)
+            }
+            if count > 3 {
+                Image(systemName: "plus")
+                    .font(.system(size: 6, weight: .heavy))
+                    .foregroundStyle(color)
+                    .frame(width: Self.dotSize + 2, height: Self.dotSize + 2)
+            }
+        }
+    }
+
     /// Never while the dock is hidden: it sits just past the screen edge, and a lift would show the
     /// icon above it on every launch anywhere.
     private var wantsBounce: Bool {
@@ -187,18 +224,30 @@ private struct DockIcon: View {
             .brightness(isTargeted && model.drag == nil ? 0.15 : 0)
             .shadow(color: .black.opacity(model.settings.iconShadows ? 0.35 : 0), radius: 3, y: 1)
             .overlay(alignment: edge.dotAlignment) {
-                if model.settings.showsRunningDots, item.isRunning, item.kind == .app {
-                    Circle()
-                        .fill(.primary.opacity(0.75))
-                        .frame(width: 4, height: 4)
-                        .offset(edge.hiddenOffset(model.metrics.padding / 2 + 2))
+                if hasRunningTile, let pid = item.pid, let count = model.windowCounts[pid], count > 0 {
+                    windowDots(count)
+                        .offset(edge.hiddenOffset(runningTileReach - Self.dotSize / 2 - 1))
+                }
+            }
+            // A quarter of the icon padding past the icon, so two running neighbours keep a gap, and
+            // toward the screen edge far enough to hold the dots, short of the bar's own edge.
+            .background {
+                if hasRunningTile {
+                    Color.clear
+                        .glassEffect(runningTileGlass, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+                        .padding(-model.metrics.spacing / 4)
+                        .padding(edge.screenEdge, -runningTileReach)
                 }
             }
             // Reaches half the icon padding past the icon, so neighbouring highlights never touch.
+            // A pane of glass on the bar's, the hover intensity its tint; 0% leaves no glass at all.
+            // A running tile takes the hover tint itself instead.
             .background {
-                if isHovered {
-                    RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                        .fill(.primary.opacity(model.settings.hoverIntensity / 100))
+                if !hasRunningTile, isHovered, model.settings.hoverIntensity > 0 {
+                    Color.clear
+                        .glassEffect(
+                            .clear.tint(.primary.opacity(model.settings.hoverIntensity / 100)),
+                            in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
                         .padding(-model.metrics.spacing / 2)
                         // Every pointer update is animated (see DockController.tick), so without
                         // this the old highlight and label fade out while the new ones fade in, and

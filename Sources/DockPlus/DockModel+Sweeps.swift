@@ -86,6 +86,33 @@ extension DockModel {
         return [Int(pid)] + windows.sorted()
     }
 
+    /// Assigned only when a count changed: every running tile reads the counts, and assigning an
+    /// equal dictionary would still redraw them all each beat.
+    func refreshWindowCounts() {
+        let counts = settings.showsRunningDots ? Self.onScreenWindowCounts() : [:]
+        if counts != windowCounts { windowCounts = counts }
+    }
+
+    /// Ordinary windows on screen on this Desktop, by owner. Leaves out the invisible and the tiny
+    /// ones some apps keep on layer 0, which no one would count as a window.
+    nonisolated static func onScreenWindowCounts() -> [pid_t: Int] {
+        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] ?? []
+        var counts: [pid_t: Int] = [:]
+        for window in info where window[kCGWindowLayer as String] as? Int == 0 {
+            guard let pid = window[kCGWindowOwnerPID as String] as? pid_t,
+                  (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  frame.width >= minimumWindowSide, frame.height >= minimumWindowSide
+            else { continue }
+            counts[pid, default: 0] += 1
+        }
+        return counts
+    }
+
+    private nonisolated static let minimumWindowSide: CGFloat = 50
+
     /// One app's minimized windows. Off the main thread; see `axQueue`.
     private nonisolated static func minimizedWindows(of pid: pid_t) -> [MinimizedWindow] {
         guard let windows = WindowActions.windows(of: pid) else { return [] }

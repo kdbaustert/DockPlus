@@ -168,8 +168,11 @@ final class DockModel {
     /// The frontmost app's pid and its windows (see `windowSignature`) at the last beat.
     @ObservationIgnored private var lastWindowSignature: [Int] = []
     /// The frontmost app at the last activation — the app a switch just left, whose windows the
-    /// activation sweep must still ask about.
-    @ObservationIgnored private var lastFrontmostPID: pid_t?
+    /// activation sweep must still ask about. Observed: its running tile takes the accent colour.
+    private(set) var lastFrontmostPID: pid_t?
+    /// Each app's ordinary windows on screen, by pid, for the dots in its running tile. Empty while
+    /// the tiles are off. Not `private(set)`: `refreshWindowCounts` sets it from DockModel+Sweeps.swift.
+    var windowCounts: [pid_t: Int] = [:]
     @ObservationIgnored var isSweepingMinimized = false
     /// What sweeps were asked for while one was running, which the finished sweep runs next.
     @ObservationIgnored var queuedSweep = QueuedSweep()
@@ -252,6 +255,7 @@ final class DockModel {
                 self.lastFrontmostPID = activated ?? self.lastFrontmostPID
                 self.refreshMinimizedWindows(only: pids.isEmpty ? nil : pids)
                 self.refreshBadges()
+                self.refreshWindowCounts()
             }
         }
         startMaintenance()
@@ -287,6 +291,7 @@ final class DockModel {
                 guard let self else { return }
                 self.maintenanceBeats += 1
                 self.refreshTrash()
+                self.refreshWindowCounts()
                 // The frontmost app is asked over Accessibility only when the window server says its
                 // windows changed — that wakes the app, where the window server's list does not. A
                 // minimize or restore flips a window's on-screen flag, so it still shows within a beat.

@@ -45,9 +45,21 @@ struct AppearancePane: View {
                     title: "Corner radius", value: $settings.barCornerRadius, range: DockSettings.barCornerRadiusRange)
                 SettingsToggle(title: "Icon shadows", isOn: $settings.iconShadows)
                 SettingsToggle(
-                    title: "Running app dots",
-                    subtitle: "A small dot under each running app.",
+                    title: "Running app tiles",
+                    subtitle: "A glass tile behind each running app, with a dot for each of its windows on this Desktop. The frontmost app's tile takes the accent colour.",
                     isOn: $settings.showsRunningDots)
+                SettingsRow(title: "Dot colour", subtitle: "Reset returns to the label colour.") {
+                    HStack(spacing: 8) {
+                        ColorPicker("", selection: Binding(
+                            get: { Color(hex: settings.runningDotColor) ?? .primary },
+                            set: { settings.runningDotColor = $0.hexString ?? settings.runningDotColor }
+                        ), supportsOpacity: false)
+                        .labelsHidden()
+                        Button("Reset") { settings.runningDotColor = "" }
+                            .disabled(settings.runningDotColor.isEmpty)
+                    }
+                }
+                .disabled(!settings.showsRunningDots)
             }
         }
     }

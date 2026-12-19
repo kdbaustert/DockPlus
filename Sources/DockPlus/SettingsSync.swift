@@ -51,6 +51,7 @@ struct PortableSettings: Codable, Equatable {
     var barCornerRadius: Double?
     var iconShadows: Bool?
     var showsRunningDots: Bool?
+    var runningDotColor: String?
     var showsMenuBarIcon: Bool?
     var pinnedApps: [String]?
     var stacks: [String]?
@@ -160,7 +161,7 @@ extension DockSettings {
             weatherFahrenheit: weatherFahrenheit,
             clock24Hour: clock24Hour, barTint: barTint, barTintIntensity: barTintIntensity,
             barCornerRadius: barCornerRadius, iconShadows: iconShadows,
-            showsRunningDots: showsRunningDots,
+            showsRunningDots: showsRunningDots, runningDotColor: runningDotColor,
             showsMenuBarIcon: showsMenuBarIcon, pinnedApps: pinnedApps, stacks: stacks, stackSorts: stackSorts,
             stackDisplays: stackDisplays, hiddenApps: hiddenApps, showsRecentApps: showsRecentApps
         )
@@ -217,6 +218,7 @@ extension DockSettings {
         if let v = p.barCornerRadius, v != barCornerRadius { barCornerRadius = v }
         if let v = p.iconShadows, v != iconShadows { iconShadows = v }
         if let v = p.showsRunningDots, v != showsRunningDots { showsRunningDots = v }
+        if let v = p.runningDotColor, v != runningDotColor { runningDotColor = v }
         if let v = p.showsMenuBarIcon, v != showsMenuBarIcon { showsMenuBarIcon = v }
         if let v = p.pinnedApps, v != pinnedApps { pinnedApps = v }
         if let v = p.stacks, v != stacks { stacks = v }
