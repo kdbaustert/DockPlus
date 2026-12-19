@@ -234,9 +234,10 @@ final class DockModel {
         // The baseline right away, not at the first beat: an icon updated in the first six seconds
         // would otherwise be compared against a date that was never taken.
         refreshIcons()
-        // Likewise, rather than leaving tiles and badges missing until the first full beat.
+        // Likewise, rather than leaving tiles, badges and window dots missing until their first beat.
         refreshMinimizedWindows()
         refreshBadges()
+        refreshWindowCounts()
         trackItems()
         // Minimized windows: on every app switch, ask the app just left — the one that may have
         // minimized its last window on the way out — and the one arrived; on the timer below, the
@@ -258,6 +259,12 @@ final class DockModel {
                 self.refreshBadges()
                 self.refreshWindowCounts()
             }
+        }
+        // The dots count this Desktop's windows, and a switch between two Desktops of the same app
+        // activates nothing.
+        center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) {
+            [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshWindowCounts() }
         }
         startMaintenance()
     }
@@ -341,6 +348,7 @@ final class DockModel {
         refreshTrash()
         refreshMinimizedWindows()
         refreshBadges()
+        refreshWindowCounts()
         refreshIcons()
     }
 
