@@ -2,8 +2,8 @@
 # Builds DockPlus.app. Pass --install to copy it into /Applications and launch it.
 #
 # Environment (release.sh sets the first two):
-#   RELEASE=1          keep the update feed in Info.plist; without it the feed is removed, so a
-#                      local build never updates itself out from under its developer
+#   RELEASE=1          keep the update feed in Info.plist, as --install does; any other build has
+#                      the feed removed, so it never updates itself out from under its developer
 #   VERSION, BUILD     stamp CFBundleShortVersionString / CFBundleVersion into the built bundle
 #   CODESIGN_IDENTITY  signing identity; "DockPlus Local" when unset, ad-hoc when that is absent
 set -euo pipefail
@@ -61,9 +61,10 @@ fi
 if [[ -n "${BUILD:-}" ]]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
 fi
-# The tracked Info.plist carries the release feed. A local build must not follow it: it would see
+# The tracked Info.plist carries the release feed. A plain build must not follow it: it would see
 # the published version as newer than the working tree and replace the build being tested.
-if [[ "${RELEASE:-0}" != "1" ]]; then
+# --install keeps the feed, so the copy in /Applications updates like a release does.
+if [[ "${RELEASE:-0}" != "1" && "${1:-}" != "--install" ]]; then
     /usr/libexec/PlistBuddy -c "Delete :SUFeedURL" "$APP/Contents/Info.plist" 2>/dev/null || true
 fi
 

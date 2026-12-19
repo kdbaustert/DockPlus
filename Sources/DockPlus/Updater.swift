@@ -103,7 +103,8 @@ final class Updater {
     ]
 
     /// Whether this build can update itself: a release carries both a feed and a public key.
-    /// `build.sh` strips the feed from local builds, so a development copy never replaces itself.
+    /// `build.sh` strips the feed unless it installs the build, so a plain development build never
+    /// replaces itself.
     /// Static so AppDelegate can ask before `shared` exists.
     nonisolated static var isConfigured: Bool {
         let info = Bundle.main.infoDictionary

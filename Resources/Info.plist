@@ -22,8 +22,8 @@
 	<string>61</string>
 	<!-- Updates, through Sparkle, from a feed served by GitHub Pages off the gh-pages branch. The
 	     release workflow adds each release's entry to it; the releases themselves carry only the
-	     zip. build.sh deletes this key from local builds, so a development copy never updates
-	     itself out from under its developer. -->
+	     zip. build.sh deletes this key unless it installs the build, so a plain development build
+	     never updates itself out from under its developer. -->
 	<key>SUFeedURL</key>
 	<string>https://kdbaustert.github.io/DockPlus/appcast.xml</string>
 	<!-- The public half of the EdDSA key every release is signed with. Sparkle checks each

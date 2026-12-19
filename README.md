@@ -91,8 +91,9 @@ Issues and pull requests are welcome. To build and test:
 swift test            # the test suite; CI runs it on every push and pull request
 ```
 
-Building needs Xcode 26 or later. Local builds leave out the update feed, so a development copy
-never updates itself.
+Building needs Xcode 26 or later. A plain `./build.sh` leaves out the update feed, so that build
+never updates itself. `./build.sh --install` keeps the feed, so the installed copy checks for
+updates like a release does.
 
 ## License
 
