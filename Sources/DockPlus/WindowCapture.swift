@@ -396,8 +396,9 @@ enum WindowActions {
         }
     }
 
-    /// Counts raises. A raise that waits on a Desktop change checks this before it touches the
-    /// window, so one the user has already replaced cannot pull them back.
+    /// Counts raises, and full-screen presses that travel first. One that waits on a Desktop change
+    /// checks this before it touches the window, so one the user has already replaced cannot pull
+    /// them back.
     private static var raiseGeneration = 0
 
     /// Long enough for the Dock to arrive: 380 to 444ms after it is asked, measured on macOS 27.2.
@@ -583,9 +584,31 @@ enum WindowActions {
         pressButton(kAXCloseButtonAttribute, of: windowID, pid: pid)
     }
 
-    /// Presses the window's green button, so a second press leaves full screen again.
+    /// Presses the window's green button, so a second press leaves full screen again. A window on
+    /// another Desktop has the Dock travel there first: one that enters full screen while a
+    /// different Desktop is showing comes back to that Desktop, not its own (measured on macOS
+    /// 27.3). When the Dock will not travel the button is left alone. `WindowCapture.travelToSpace`
+    /// is no way round it: after that switch and a full-screen round trip, another window of the
+    /// app ended up on the Desktop the screen had come from.
     static func toggleFullScreen(_ windowID: CGWindowID, pid: pid_t) {
-        pressButton(kAXFullScreenButtonAttribute, of: windowID, pid: pid)
+        guard let trip = WindowCapture.trip(toSpaceOf: windowID) else {
+            pressButton(kAXFullScreenButtonAttribute, of: windowID, pid: pid)
+            return
+        }
+        raiseGeneration += 1
+        let generation = raiseGeneration
+        Task {
+            // No window element to pass: seen from another Desktop, Accessibility listed no windows
+            // for Chrome or Ghostty (macOS 27.3). The button is looked up once the Dock has arrived.
+            let travelled = await dockTravels(
+                trip, to: windowID, pid: pid, axWindow: nil, generation: generation)
+            guard generation == raiseGeneration else { return }
+            guard travelled else {
+                NSLog("DockPlus: the Dock did not travel to window %u; leaving its full screen button alone", windowID)
+                return
+            }
+            pressButton(kAXFullScreenButtonAttribute, of: windowID, pid: pid)
+        }
     }
 
     static func minimize(_ windowID: CGWindowID, pid: pid_t) {
