@@ -203,7 +203,7 @@ private struct StackGridView: View {
         }
         .frame(minWidth: 220, alignment: .leading)
         .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .glassEffect(.clear, in: .rect(cornerRadius: 16))
         .padding(4)
     }
 
@@ -262,9 +262,7 @@ private struct StackGridItem: View {
                     .frame(width: 80, height: 28, alignment: .top)
             }
             .padding(6)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(.primary.opacity(isHovered ? 0.1 : 0)))
+            .glassEffect(isHovered ? .clear : .identity, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -301,11 +301,9 @@ private struct PreviewStrip: View {
             cards
         }
         .padding(10)
-        // The Settings window's material, lighter than glass over a dark desktop. 25 pt: the cards'
-        // 15 pt corners plus the 10 pt around them, so the two curves run parallel.
-        .background { VisualEffectBackground(material: .underWindowBackground) }
-        .clipShape(.rect(cornerRadius: 25))
-        .overlay(RoundedRectangle(cornerRadius: 25).strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
+        // The dock bar's glass, so the panel reads as part of the dock. 25 pt: the cards' 15 pt
+        // corners plus the 10 pt around them, so the two curves run parallel.
+        .glassEffect(.clear, in: .rect(cornerRadius: 25))
         .padding(4)
         .frame(width: width)
     }
@@ -360,15 +358,13 @@ private struct PreviewStrip: View {
                 // height below is that tallest card's.
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(6)
-                // The Settings cards' fill and border, on the same material; the accent on hover.
-                .background(
-                    isHovered ? Color.accentColor.opacity(0.12) : SettingsChrome.cardFill,
+                // Glass on the panel's glass, which draws its own edge; the accent on hover.
+                .glassEffect(
+                    isHovered ? .clear.tint(.accentColor.opacity(0.25)) : .clear,
                     in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .strokeBorder(
-                            isHovered ? Color.accentColor : SettingsChrome.cardBorder,
-                            lineWidth: isHovered ? 2 : SettingsChrome.hairline))
+                        .strokeBorder(isHovered ? Color.accentColor : .clear, lineWidth: 2))
                 // The card's own cap. Without it a long window title is what sizes the card: the
                 // Text's one-line ideal width is the whole title, and nothing above narrows it.
                 .frame(maxWidth: PreviewController.thumbWidth + 12)
@@ -413,14 +409,14 @@ private struct PreviewStrip: View {
             .opacity(isActive ? 1 : 0.5)
             .padding(.horizontal, 9)
             .frame(height: 24)
-            .background(.black.opacity(0.15), in: .capsule)
+            .glassEffect(.clear, in: .capsule)
             Text(thumb.title)
                 .font(.system(size: 12, weight: .bold))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                .background(.black.opacity(0.15), in: .capsule)
+                .glassEffect(.clear, in: .capsule)
         }
     }
 }
@@ -470,7 +466,7 @@ private struct PermissionStrip: View {
             }
         }
         .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .glassEffect(.clear, in: .rect(cornerRadius: 16))
         .padding(4)
     }
 }
