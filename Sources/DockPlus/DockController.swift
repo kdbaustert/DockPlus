@@ -21,9 +21,6 @@ final class DockController {
     /// The item under the pointer at the last tick, for the grid: a click on its own stack's icon
     /// must reach the icon rather than close the grid on the way.
     private var hoveredItemID: String?
-    /// Where along the strip the pointer was at that tick, for telling which icon of a running-apps
-    /// tile a right-click landed on.
-    private var hoveredAlong: CGFloat = 0
     /// The display this dock is anchored to, by id: an NSScreen instance goes stale across
     /// configuration changes, an id names the display for as long as it is attached.
     private(set) var displayID: CGDirectDisplayID
@@ -240,34 +237,10 @@ final class DockController {
     /// Only this item's: rebuilding every cached menu would queue an Accessibility query per app
     /// ahead of the one being opened, and re-read the login items and Spaces for each.
     private func refreshMenuWindows() {
-        guard let id = hoveredItemID, let item = model.items.first(where: { $0.id == id }) else { return }
-        // Over a running-apps tile the hovered item is the tile, and the menu is one of its icons'.
-        guard let target = item.kind == .runningApps ? tileApp(under: hoveredAlong, in: item)
-            : item.kind == .app ? item : nil
+        guard let id = hoveredItemID, let item = model.items.first(where: { $0.id == id }), item.kind == .app
         else { return }
-        model.menuOpened(target.id)
-        if target.isRunning, let pid = target.pid { model.requestMenuWindows(for: pid) }
-    }
-
-    /// The icon of a running-apps tile at `along`, from the geometry `RunningAppsTile` draws with:
-    /// a row of `slots` icons centred in the tile's fixed width, the last slot a "+N" menu when the
-    /// apps outnumber them. Nil in the gaps, the insets and over the "+N" slot.
-    private func tileApp(under along: CGFloat, in tile: DockItem) -> DockItem? {
-        guard let index = model.items.firstIndex(where: { $0.id == tile.id }) else { return nil }
-        // The fitted layout, as `DockView` draws with: on a crowded bar its icons are smaller than
-        // the setting's, and the slots move with them.
-        let layout = model.layout(for: state)
-        let size = DockItem.runningAppsIconSize(height: layout.metrics.iconSize)
-        let gap = DockItem.runningAppsGap
-        let fits = RunningAppsTile.slots(
-            width: layout.sizes[index], inset: DockItem.runningAppsInset, gap: gap, size: size)
-        let drawn = min(tile.apps.count, fits)
-        let shown = tile.apps.count > fits ? fits - 1 : tile.apps.count
-        let rowLength = CGFloat(drawn) * size + CGFloat(drawn - 1) * gap
-        let offset = along - (layout.center(of: index) - rowLength / 2)
-        let slot = Int((offset / (size + gap)).rounded(.down))
-        guard offset >= 0, slot < shown, offset - CGFloat(slot) * (size + gap) <= size else { return nil }
-        return tile.apps[slot]
+        model.menuOpened(item.id)
+        if item.isRunning, let pid = item.pid { model.requestMenuWindows(for: pid) }
     }
 
     private func layoutPanel() {
@@ -380,7 +353,6 @@ final class DockController {
         let hoveredItem = model.drag != nil ? nil
             : hoveredIndex.flatMap { $0 < model.items.count ? model.items[$0] : nil }
         hoveredItemID = hoveredItem?.id
-        hoveredAlong = along
         // The pointer still rests on the icon while its menu is open; without this the dwell runs
         // out under the menu and the preview comes straight back. A stack's grid stands where the
         // preview would, so the same goes for it.

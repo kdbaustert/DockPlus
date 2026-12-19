@@ -45,7 +45,7 @@ extension DockModel {
             let widgets = others.indices.filter { others[$0].widgetName != nil }
             guard let first = widgets.first, let last = widgets.last else { return others.count...others.count }
             return first...(last + 1)
-        case .folder, .trash, .separator, .minimizedWindow, .runningApps:
+        case .folder, .trash, .separator, .minimizedWindow:
             return nil
         }
     }
@@ -125,7 +125,7 @@ extension DockModel {
         switch item.kind {
         case .app: item.isPinned && item.id != finderID
         case .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake: true
-        case .folder, .trash, .separator, .minimizedWindow, .runningApps: false
+        case .folder, .trash, .separator, .minimizedWindow: false
         }
     }
 
@@ -273,9 +273,7 @@ extension DockModel {
     }
 
     /// A drop on an icon (`target`) or on the bar itself (nil).
-    /// `app` is the icon inside the running-apps tile (`target`) that the drop landed on: files
-    /// open with it, and everything else is a drop on the tile.
-    func handleDrop(_ providers: [NSItemProvider], onto target: DockItem?, opening app: DockItem? = nil) -> Bool {
+    func handleDrop(_ providers: [NSItemProvider], onto target: DockItem?) -> Bool {
         // The release of a drag Esc cancelled: only one drag session runs at a time, so this drop
         // is its own; read on, the payload would move or pin the item the cancel put back.
         if let current = drag, current.cancelled {
@@ -298,14 +296,12 @@ extension DockModel {
             _ = provider.loadDataRepresentation(forTypeIdentifier: dragType.identifier) { [weak self] data, _ in
                 guard let data, let path = String(data: data, encoding: .utf8) else { return }
                 Task { @MainActor in
-                    // A tile dragged out of the running-apps tile, or a gallery widget, has no drag
-                    // to put back: dropped on the Trash it is a no-op, not a place to pin it.
+                    // A gallery widget or spacer has no drag to put back: dropped on the Trash it is
+                    // a no-op, not a place to pin it.
                     guard target?.kind != .trash else { return }
                     if path.hasPrefix(Self.widgetIDPrefix) {
                         self?.placeWidget(String(path.dropFirst(Self.widgetIDPrefix.count)), before: target)
-                    } else if path.hasPrefix(spacerPrefix) || target?.kind != .runningApps {
-                        // An app dropped back on its own tile would be appended to the pins; a new
-                        // spacer from the gallery is not one, and is placed like on any tile.
+                    } else {
                         self?.place(path, before: target)
                     }
                 }
@@ -317,7 +313,7 @@ extension DockModel {
             for provider in files {
                 if let url = await loadURL(provider) { urls.append(url) }
             }
-            drop(urls, onto: target, opening: app)
+            drop(urls, onto: target)
         }
         return true
     }
@@ -379,7 +375,7 @@ extension DockModel {
         return values?.isDirectory == true && values?.isPackage != true
     }
 
-    private func drop(_ urls: [URL], onto target: DockItem?, opening app: DockItem? = nil) {
+    private func drop(_ urls: [URL], onto target: DockItem?) {
         guard !urls.isEmpty else { return }
         if target?.kind == .trash {
             // A disk dropped on the Trash is ejected, as in the macOS Dock; recycling one only fails.
@@ -396,7 +392,7 @@ extension DockModel {
             for url in urls { place(url.path, before: target) }
             return
         }
-        if let opener = app ?? target, opener.kind == .app, let appURL = opener.url {
+        if let target, target.kind == .app, let appURL = target.url {
             NSWorkspace.shared.open(urls, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
             return
         }

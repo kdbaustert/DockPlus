@@ -81,7 +81,6 @@ final class DockModelTests: XCTestCase {
         XCTAssertTrue(DockModel.isRemovableByDrag(item("widget:keepAwake", .keepAwake)))
         XCTAssertFalse(DockModel.isRemovableByDrag(finder))
         XCTAssertFalse(DockModel.isRemovableByDrag(app(mail, pinned: false)))
-        XCTAssertFalse(DockModel.isRemovableByDrag(item("widget:runningApps", .runningApps)))
     }
 
     // MARK: - Dropping on the Trash

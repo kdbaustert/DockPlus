@@ -62,10 +62,6 @@ struct DockView: View {
                             CalendarTile(width: size, height: metrics.iconSize).dockDraggable(item, model)
                         case .keepAwake:
                             KeepAwakeTile(width: size, height: metrics.iconSize).dockDraggable(item, model)
-                        case .runningApps:
-                            // No drag of the tile itself: each icon in it drags its own app.
-                            RunningAppsTile(apps: item.apps, width: size, height: metrics.iconSize, model: model, tile: item)
-                                .onDrop(of: DockModel.dropTypes, isTargeted: nil) { model.handleDrop($0, onto: item) }
                         case .app, .folder, .trash:
                             DockIcon(
                                 item: item, size: size, isHovered: index == hovered, edge: edge,
@@ -408,7 +404,7 @@ private struct DockItemMenu: View {
             }
         case .spacer:
             Button("Remove from Dock") { model.unpin(item) }
-        case .separator, .nowPlaying, .weather, .clock, .battery, .calendar, .runningApps, .keepAwake:
+        case .separator, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake:
             EmptyView()
         }
     }

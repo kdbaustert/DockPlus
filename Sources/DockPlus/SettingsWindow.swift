@@ -128,8 +128,6 @@ private enum SettingsIndex {
              ["calendar", "event", "meeting", "next", "agenda", "widget"]),
         item("batteryWidget", .widgets, SettingsAnchor.widgets, "Widgets", "Battery",
              ["battery", "charge", "charging", "power", "percent", "widget"]),
-        item("runningAppsWidget", .widgets, SettingsAnchor.widgets, "Widgets", "Running apps",
-             ["running", "apps", "open", "unpinned", "collect", "group", "widget"]),
         item("keepAwakeWidget", .widgets, SettingsAnchor.widgets, "Widgets", "Keep awake",
              ["awake", "sleep", "caffeinate", "caffeine", "amphetamine", "display", "screen", "widget"]),
         item("spacers", .widgets, SettingsAnchor.spacers, "Layout", "Add or remove spacers and dividers",

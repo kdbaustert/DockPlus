@@ -5,7 +5,7 @@ import SwiftUI
 struct DockItem: Identifiable, Equatable, Sendable {
     enum Kind: Sendable {
         case app, folder, trash, separator, spacer, minimizedWindow, nowPlaying, weather, clock, battery, calendar,
-             runningApps, keepAwake
+             keepAwake
     }
 
     let id: String
@@ -19,9 +19,6 @@ struct DockItem: Identifiable, Equatable, Sendable {
     var windowID: CGWindowID?
     /// And the app that window belongs to, for VoiceOver — looked up once per rebuild, not per render.
     var appName: String?
-    /// The apps a `.runningApps` tile collected: carried on the item, so a change to them is a change
-    /// to the bar's items and rebuilds it like any other.
-    var apps: [DockItem] = []
 
     /// The widget this tile stands for, parsed out of its "widget:" id; nil for everything else.
     var widgetName: String? {
@@ -42,23 +39,7 @@ struct DockItem: Identifiable, Equatable, Sendable {
         case .battery: .fixed(84)
         case .calendar: .fixed(156)
         case .keepAwake: .fixed(108)
-        case .runningApps: .fixed(Self.runningAppsWidth(count: apps.count, height: m.iconSize))
         }
-    }
-
-    // The running-apps tile's geometry, which both its width here and its drawing in WidgetTiles read.
-
-    /// Icons shown before the last slot becomes a "+N" for the rest.
-    static let runningAppsShown = 8
-    static let runningAppsGap: CGFloat = 3
-    static let runningAppsInset: CGFloat = 7
-
-    static func runningAppsIconSize(height: CGFloat) -> CGFloat { (height * 0.62).rounded() }
-
-    /// Wide enough for `count` icons, up to `runningAppsShown` slots.
-    static func runningAppsWidth(count: Int, height: CGFloat) -> CGFloat {
-        let slots = CGFloat(min(max(count, 1), runningAppsShown))
-        return 2 * runningAppsInset + slots * runningAppsIconSize(height: height) + (slots - 1) * runningAppsGap
     }
 }
 
@@ -358,7 +339,7 @@ final class DockModel {
         observeContinuously(ownedBy: self) { [settings] in
             _ = (settings.pinnedApps, settings.stacks, settings.hiddenApps,
                  settings.showsMinimizedWindows, settings.showsNowPlaying, settings.showsWeather,
-                 settings.showsClock, settings.showsBattery, settings.showsCalendar, settings.showsRunningApps,
+                 settings.showsClock, settings.showsBattery, settings.showsCalendar,
                  settings.showsKeepAwake,
                  settings.widgetOrder,
                  settings.edge, settings.showsRecentApps)
@@ -518,7 +499,7 @@ final class DockModel {
         }
         // Only what is on the bar: apps come and go all day, and an app with no bundle gets a new
         // "pid:" key at every launch, so the cache otherwise only ever grew.
-        let onBar = Set(result.flatMap { [$0.id] + $0.apps.map(\.id) })
+        let onBar = Set(result.map(\.id))
         icons = icons.filter { onBar.contains($0.key) }
         menuTokens = menuTokens.filter { onBar.contains($0.key) }
     }
@@ -535,8 +516,7 @@ final class DockModel {
 
     /// The bar's items in order: Finder, the pinned apps and spacers, the running apps not already
     /// there, the recent apps behind a separator of their own, the separator, the stacks, the
-    /// minimized windows, the Trash, then the widgets. With the running-apps widget on a bottom
-    /// dock, those running apps are gathered into its tile instead of standing on the bar. The disk is reached only through the three
+    /// minimized windows, the Trash, then the widgets. The disk is reached only through the three
     /// closures (and `key`'s symlink resolution), for the tests.
     nonisolated static func items(
         pinned: [String], hidden: [String], stacks: [String], running: [RunningApp], recent: [String],
@@ -570,9 +550,6 @@ final class DockModel {
                 isPinned: true, isRunning: app != nil, pid: app?.pid
             ))
         }
-        // Bottom only, as the widgets are: on a side dock the tile never shows, and the apps with it.
-        let collects = edge == .bottom && enabledWidgets.contains("runningApps")
-        var collected: [DockItem] = []
         for app in running {
             let id = app.id
             guard !seen.contains(id) else { continue }
@@ -581,9 +558,7 @@ final class DockModel {
                 id: id, kind: .app, url: app.bundleURL, name: app.name,
                 isPinned: false, isRunning: true, pid: app.pid
             )
-            if collects {
-                collected.append(item)
-            } else if let anchor = anchors[id] {
+            if let anchor = anchors[id] {
                 // After the item it follows, and after any running app already placed behind it.
                 var index = anchor.isEmpty ? 0 : (result.firstIndex { $0.id == anchor }.map { $0 + 1 } ?? result.count)
                 while index < result.count, !result[index].isPinned { index += 1 }
@@ -638,16 +613,13 @@ final class DockModel {
             case "clock": kind = .clock
             case "battery": kind = .battery
             case "calendar": kind = .calendar
-            case "runningApps": kind = .runningApps
             case "keepAwake": kind = .keepAwake
             default: continue
             }
             guard enabledWidgets.contains(name) else { continue }
-            // An empty tile would be a gap that says nothing; it comes back with the first app.
-            if kind == .runningApps, collected.isEmpty { continue }
             result.append(DockItem(
                 id: widgetIDPrefix + name, kind: kind, url: nil, name: name, isPinned: true, isRunning: false,
-                pid: nil, apps: kind == .runningApps ? collected : []))
+                pid: nil))
         }
         return result
     }
@@ -695,7 +667,7 @@ final class DockModel {
     func refreshIcons() {
         guard !isSweepingIcons else { return }
         isSweepingIcons = true
-        let paths = builtItems.flatMap { [$0] + $0.apps }.compactMap { item in
+        let paths = builtItems.compactMap { item in
             item.kind == .app ? item.url.map { (item.id, $0.path) } : nil
         }
         let known = iconStamps
@@ -780,7 +752,7 @@ final class DockModel {
             if let windowID = item.windowID, let pid = item.pid {
                 WindowActions.raise(windowID, pid: pid)
             }
-        case .separator, .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .runningApps, .keepAwake:
+        case .separator, .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake:
             break
         }
     }
@@ -961,8 +933,7 @@ final class DockModel {
             settings.stacks.removeAll { "folder:" + $0 == item.id }
         case .spacer:
             settings.pinnedApps.removeAll { $0 == item.id }
-        case .trash, .separator, .minimizedWindow, .nowPlaying, .weather, .clock, .battery, .calendar, .runningApps,
-             .keepAwake:
+        case .trash, .separator, .minimizedWindow, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake:
             return
         }
     }
@@ -983,11 +954,9 @@ final class DockModel {
     private func recordQuit(_ url: URL) {
         guard settings.showsRecentApps else { return }
         let id = Self.key(url)
-        // The running-apps tile's apps had tiles too, just gathered into one.
-        let tiles = items.flatMap { $0.kind == .runningApps ? $0.apps : [$0] }
         // Not a pinned one: `items()` never lists it as recent, so it would only take a slot.
         guard id != Self.finderID,
-              tiles.contains(where: { $0.id == id && $0.kind == .app && $0.isRunning && !$0.isPinned })
+              items.contains(where: { $0.id == id && $0.kind == .app && $0.isRunning && !$0.isPinned })
         else { return }
         let updated = Self.recordingRecent(url.path, in: settings.recentApps)
         if updated != settings.recentApps { settings.recentApps = updated }

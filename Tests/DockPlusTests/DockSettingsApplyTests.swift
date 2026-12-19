@@ -63,7 +63,6 @@ final class DockSettingsApplyTests: XCTestCase {
             ("showsClock", { $0.showsClock.toggle() }),
             ("showsBattery", { $0.showsBattery.toggle() }),
             ("showsCalendar", { $0.showsCalendar.toggle() }),
-            ("showsRunningApps", { $0.showsRunningApps.toggle() }),
             ("showsKeepAwake", { $0.showsKeepAwake.toggle() }),
             ("widgetOrder", { $0.widgetOrder = Array(canonicalWidgetOrder.reversed()) }),
             ("weatherLocation", { $0.weatherLocation = "Lisbon" }),
