@@ -64,22 +64,23 @@ enum SystemStats {
 extension WidgetsModel {
     // MARK: - System stats (Mach host statistics)
     //
-    // Polled: macOS announces neither figure. Each read is two Mach calls, and the tile repaints only
-    // when a rounded percent changes.
+    // Polled: macOS announces neither figure. Each read is a Mach call per figure, and a tile
+    // repaints only when a rounded percent changes.
 
     /// Activity Monitor's own default is 5 s; 2 s keeps the tile feeling live for half a wakeup a
     /// second, and none while the dock is out of sight.
     private static let systemStatsInterval: TimeInterval = 2
 
+    /// One timer for both tiles, reading only the figures whose tile shows.
     func configureSystemStats() {
         systemStatsTimer?.invalidate()
         systemStatsTimer = nil
-        guard settings.showsSystemStats && widgetsOnBar || isPreviewing else {
+        if !shows(\.showsCPU) {
             cpuTicks = nil
             cpuPercent = nil
-            memoryPercent = nil
-            return
         }
+        if !shows(\.showsMemory) { memoryPercent = nil }
+        guard shows(\.showsCPU) || shows(\.showsMemory) else { return }
         readSystemStats()
         guard !isPaused else { return }
         let timer = Timer(timeInterval: Self.systemStatsInterval, repeats: true) { [weak self] _ in
@@ -90,15 +91,23 @@ extension WidgetsModel {
         systemStatsTimer = timer
     }
 
-    /// The CPU figure needs the previous sample, so the first read after turning on gives memory
-    /// only, and the CPU shows from the next one.
+    /// The CPU figure needs the previous sample, so the first read after its tile turns on gives none,
+    /// and it shows from the next one.
     private func readSystemStats() {
-        let ticks = SystemStats.cpuTicks()
-        var cpu: Int?
-        if let earlier = cpuTicks, let ticks { cpu = SystemStats.cpuPercent(from: earlier, to: ticks) }
-        cpuTicks = ticks
-        if cpu != cpuPercent { cpuPercent = cpu }
-        let memory = SystemStats.memoryPercent()
-        if memory != memoryPercent { memoryPercent = memory }
+        if shows(\.showsCPU) {
+            let ticks = SystemStats.cpuTicks()
+            var cpu: Int?
+            if let earlier = cpuTicks, let ticks { cpu = SystemStats.cpuPercent(from: earlier, to: ticks) }
+            cpuTicks = ticks
+            if cpu != cpuPercent { cpuPercent = cpu }
+        }
+        if shows(\.showsMemory) {
+            let memory = SystemStats.memoryPercent()
+            if memory != memoryPercent { memoryPercent = memory }
+        }
+    }
+
+    private func shows(_ isOn: KeyPath<DockSettings, Bool>) -> Bool {
+        settings[keyPath: isOn] && widgetsOnBar || isPreviewing
     }
 }

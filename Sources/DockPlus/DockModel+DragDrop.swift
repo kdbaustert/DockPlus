@@ -41,7 +41,7 @@ extension DockModel {
         switch item.kind {
         case .app, .spacer:
             return 0...(others.firstIndex { $0.kind == .separator } ?? others.count)
-        case .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .systemStats:
+        case .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .cpu, .memory:
             let widgets = others.indices.filter { others[$0].widgetName != nil }
             guard let first = widgets.first, let last = widgets.last else { return others.count...others.count }
             return first...(last + 1)
@@ -124,7 +124,7 @@ extension DockModel {
     nonisolated static func isRemovableByDrag(_ item: DockItem) -> Bool {
         switch item.kind {
         case .app: item.isPinned && item.id != finderID
-        case .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .systemStats: true
+        case .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .cpu, .memory: true
         case .folder, .trash, .separator, .minimizedWindow: false
         }
     }

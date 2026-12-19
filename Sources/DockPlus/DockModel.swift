@@ -5,7 +5,7 @@ import SwiftUI
 struct DockItem: Identifiable, Equatable, Sendable {
     enum Kind: Sendable {
         case app, folder, trash, separator, spacer, minimizedWindow, nowPlaying, weather, clock, battery, calendar,
-             keepAwake, systemStats
+             keepAwake, cpu, memory
     }
 
     let id: String
@@ -39,7 +39,7 @@ struct DockItem: Identifiable, Equatable, Sendable {
         case .battery: .fixed(84)
         case .calendar: .fixed(156)
         case .keepAwake: .fixed(108)
-        case .systemStats: .fixed(84)
+        case .cpu, .memory: .fixed(84)
         }
     }
 }
@@ -341,7 +341,7 @@ final class DockModel {
             _ = (settings.pinnedApps, settings.stacks, settings.hiddenApps,
                  settings.showsMinimizedWindows, settings.showsNowPlaying, settings.showsWeather,
                  settings.showsClock, settings.showsBattery, settings.showsCalendar,
-                 settings.showsKeepAwake, settings.showsSystemStats,
+                 settings.showsKeepAwake, settings.showsCPU, settings.showsMemory,
                  settings.widgetOrder,
                  settings.edge, settings.showsRecentApps)
         } onChange: { [weak self] in
@@ -615,7 +615,8 @@ final class DockModel {
             case "battery": kind = .battery
             case "calendar": kind = .calendar
             case "keepAwake": kind = .keepAwake
-            case "systemStats": kind = .systemStats
+            case "cpu": kind = .cpu
+            case "memory": kind = .memory
             default: continue
             }
             guard enabledWidgets.contains(name) else { continue }
@@ -754,7 +755,8 @@ final class DockModel {
             if let windowID = item.windowID, let pid = item.pid {
                 WindowActions.raise(windowID, pid: pid)
             }
-        case .separator, .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .systemStats:
+        case .separator, .spacer, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake, .cpu,
+             .memory:
             break
         }
     }
@@ -936,7 +938,7 @@ final class DockModel {
         case .spacer:
             settings.pinnedApps.removeAll { $0 == item.id }
         case .trash, .separator, .minimizedWindow, .nowPlaying, .weather, .clock, .battery, .calendar, .keepAwake,
-             .systemStats:
+             .cpu, .memory:
             return
         }
     }

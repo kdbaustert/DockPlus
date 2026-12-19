@@ -39,7 +39,8 @@ struct PortableSettings: Codable, Equatable {
     var showsBattery: Bool?
     var showsCalendar: Bool?
     var showsKeepAwake: Bool?
-    var showsSystemStats: Bool?
+    var showsCPU: Bool?
+    var showsMemory: Bool?
     var widgetOrder: [String]?
     var weatherLocation: String?
     var weatherLatitude: Double?
@@ -154,7 +155,7 @@ extension DockSettings {
             livePreviews: livePreviews, showsMinimizedWindows: showsMinimizedWindows,
             showsNowPlaying: showsNowPlaying, showsWeather: showsWeather, showsClock: showsClock,
             showsBattery: showsBattery, showsCalendar: showsCalendar,
-            showsKeepAwake: showsKeepAwake, showsSystemStats: showsSystemStats,
+            showsKeepAwake: showsKeepAwake, showsCPU: showsCPU, showsMemory: showsMemory,
             widgetOrder: widgetOrder, weatherLocation: weatherLocation,
             weatherLatitude: weatherLatitude, weatherLongitude: weatherLongitude,
             weatherFahrenheit: weatherFahrenheit,
@@ -205,7 +206,8 @@ extension DockSettings {
         if let v = p.showsBattery, v != showsBattery { showsBattery = v }
         if let v = p.showsCalendar, v != showsCalendar { showsCalendar = v }
         if let v = p.showsKeepAwake, v != showsKeepAwake { showsKeepAwake = v }
-        if let v = p.showsSystemStats, v != showsSystemStats { showsSystemStats = v }
+        if let v = p.showsCPU, v != showsCPU { showsCPU = v }
+        if let v = p.showsMemory, v != showsMemory { showsMemory = v }
         if let v = p.widgetOrder, v != widgetOrder { widgetOrder = v }
         if let v = p.weatherLocation, v != weatherLocation { weatherLocation = v }
         if let v = p.weatherLatitude, v != weatherLatitude { weatherLatitude = v }

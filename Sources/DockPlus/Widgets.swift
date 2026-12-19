@@ -66,10 +66,10 @@ final class WidgetsModel {
     /// `keepAwakeUntil` as the tile shows it.
     var keepAwakeEnd = ""
 
-    // MARK: System stats
-    /// Percent of all cores; nil while the tile is off, and until a second sample gives a rate.
+    // MARK: System stats (the CPU and memory tiles)
+    /// Percent of all cores; nil while the CPU tile is off, and until a second sample gives a rate.
     var cpuPercent: Int?
-    /// Activity Monitor's Memory Used, as a percent of the RAM; nil while the tile is off.
+    /// Activity Monitor's Memory Used, as a percent of the RAM; nil while the memory tile is off.
     var memoryPercent: Int?
 
     /// Widgets are drawn on a bottom dock only (`DockModel.showItems`). On a side dock no tile shows,
@@ -77,8 +77,8 @@ final class WidgetsModel {
     /// the weather went on fetching for a tile no one could see.
     var widgetsOnBar: Bool { settings.edge == .bottom }
 
-    /// Set while Settings' gallery shows the tiles, so the clock, battery and system stats previews
-    /// read true with the widget off. Only those three: they cost a timer or a power notice, where
+    /// Set while Settings' gallery shows the tiles, so the clock, battery, CPU and memory previews
+    /// read true with the widget off. Only those: they cost a timer or a power notice, where
     /// weather would fetch, and now playing and the calendar would ask macOS for permission.
     var isPreviewing = false
 
@@ -171,7 +171,7 @@ final class WidgetsModel {
             self?.configureKeepAwake()
         }
         observeContinuously(ownedBy: self) { [unowned self] in
-            _ = (settings.showsSystemStats, isPreviewing, settings.edge)
+            _ = (settings.showsCPU, settings.showsMemory, isPreviewing, settings.edge)
         } onChange: { [weak self] in
             self?.configureSystemStats()
         }

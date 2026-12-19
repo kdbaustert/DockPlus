@@ -298,48 +298,51 @@ struct KeepAwakeTile: View {
     }
 }
 
-/// The whole Mac's CPU and memory use. A click opens Activity Monitor, for what is using them.
-struct SystemStatsTile: View {
+/// The whole Mac's CPU or memory use, as its own widget. A click opens Activity Monitor, for what
+/// is using it.
+struct SystemStatTile: View {
+    enum Stat { case cpu, memory }
+
+    let stat: Stat
     let width: CGFloat
     let height: CGFloat
     private let widgets = WidgetsModel.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            row("CPU", widgets.cpuPercent)
-            row("MEM", widgets.memoryPercent)
+        HStack(spacing: 5) {
+            Image(systemName: stat == .cpu ? "cpu" : "memorychip")
+                .font(.system(size: height * 0.3))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(percent.map { "\($0)%" } ?? "--%")
+                    .font(.system(size: height * 0.3, weight: .semibold).monospacedDigit())
+                Text(title)
+                    .font(.system(size: 8))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
-        .padding(.horizontal, 7)
+        .padding(.horizontal, 6)
         .widgetTile(width: width, height: height)
         .contentShape(Rectangle())
         .onTapGesture(perform: openActivityMonitor)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("System Stats")
-        .accessibilityValue(
-            "CPU \(widgets.cpuPercent.map { "\($0)%" } ?? "unknown"), "
-                + "memory \(widgets.memoryPercent.map { "\($0)%" } ?? "unknown")")
+        .accessibilityLabel(title)
+        .accessibilityValue(percent.map { "\($0)%" } ?? "unknown")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { openActivityMonitor() }
         .contextMenu {
             Button("Open Activity Monitor", action: openActivityMonitor)
             Divider()
-            // The same setting as Settings ▸ Widgets ▸ System Stats.
-            Button("Remove from Dock") { DockSettings.shared.showsSystemStats = false }
+            // The same setting as Settings ▸ Widgets ▸ CPU or Memory.
+            Button("Remove from Dock") { DockSettings.shared[keyPath: isOn] = false }
             Divider()
             DockMenuFooter()
         }
     }
 
-    private func row(_ label: String, _ percent: Int?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(label)
-                .font(.system(size: 8, weight: .medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 22, alignment: .leading)
-            Text(percent.map { "\($0)%" } ?? "--%")
-                .font(.system(size: height * 0.27, weight: .semibold).monospacedDigit())
-        }
-    }
+    private var title: String { stat == .cpu ? "CPU" : "Memory" }
+    private var percent: Int? { stat == .cpu ? widgets.cpuPercent : widgets.memoryPercent }
+    private var isOn: ReferenceWritableKeyPath<DockSettings, Bool> { stat == .cpu ? \.showsCPU : \.showsMemory }
 
     private func openActivityMonitor() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor")
