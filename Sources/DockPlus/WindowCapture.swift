@@ -13,6 +13,9 @@ struct WindowThumb: Identifiable, @unchecked Sendable {
     let image: CGImage
     /// Pixels per point in `image`: drawn at this scale, it keeps its size in points on any display.
     let scale: CGFloat
+    /// False when Accessibility is granted and the app still does not list the window, as Chrome and
+    /// Ghostty do not for one on another Desktop. Close and Minimize then have no element to act on.
+    let isReachable: Bool
 }
 
 /// One-shot thumbnails of an app's windows — ScreenCaptureKit screenshots, never a stream. ScreenCaptureKit rather than Accessibility decides
@@ -62,7 +65,10 @@ enum WindowCapture {
             return window.isOnScreen || isOnSomeSpace(window.windowID) || axClaimed.contains(window.windowID)
         }.prefix(10)
         guard !Task.isCancelled else { return [] }
-        let (thumbs, failures) = await captureAll(Array(windows), maxHeight: maxHeight, scale: scale)
+        // Without the permission no window is listed and none is marked: a press is what asks for it.
+        let unreachable = AXIsProcessTrusted() ? Set(windows.map(\.windowID)).subtracting(axClaimed) : []
+        let (thumbs, failures) = await captureAll(
+            Array(windows), maxHeight: maxHeight, scale: scale, unreachable: unreachable)
         return thumbs.isEmpty && failures > 0 && !Task.isCancelled ? nil : thumbs
     }
 
@@ -89,14 +95,15 @@ enum WindowCapture {
         else { return [] }
         let wanted = Set(ids)
         return await captureAll(
-            content.windows.filter { wanted.contains($0.windowID) }, maxHeight: maxHeight, scale: 1
+            content.windows.filter { wanted.contains($0.windowID) }, maxHeight: maxHeight, scale: 1,
+            unreachable: []
         ).thumbs
     }
 
     /// In parallel, but back in the order given — front-to-back, for a pid's windows. A blank capture
     /// is no picture and is left out, which keeps a minimized tile on its app-icon fallback.
     private nonisolated static func captureAll(
-        _ windows: [SCWindow], maxHeight: CGFloat, scale: CGFloat
+        _ windows: [SCWindow], maxHeight: CGFloat, scale: CGFloat, unreachable: Set<CGWindowID>
     ) async -> (thumbs: [WindowThumb], failures: Int) {
         // SCWindow is not Sendable; the wrapper only carries it into the child task.
         struct Job: @unchecked Sendable {
@@ -116,7 +123,8 @@ enum WindowCapture {
                         guard !isBlank(image) else { return (job.index, nil, false) }
                         return (job.index, WindowThumb(
                             id: job.window.windowID, title: job.window.title ?? "", frame: job.window.frame,
-                            image: image, scale: scale), false)
+                            image: image, scale: scale,
+                            isReachable: !unreachable.contains(job.window.windowID)), false)
                     } catch {
                         let isFailure = failed(
                             error, "capture", pid: job.window.owningApplication?.processID ?? 0) == nil

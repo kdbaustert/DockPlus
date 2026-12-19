@@ -397,9 +397,11 @@ private struct PreviewStrip: View {
                 WindowButton(symbol: "xmark", tint: Color(red: 0.93, green: 0.33, blue: 0.29), label: "Close \(thumb.title)") {
                     actions.close(thumb.id)
                 }
+                .disabled(!thumb.isReachable)
                 WindowButton(symbol: "minus", tint: Color(red: 0.96, green: 0.78, blue: 0.27), label: "Minimize \(thumb.title)") {
                     actions.minimize(thumb.id)
                 }
+                .disabled(!thumb.isReachable)
                 WindowButton(
                     symbol: "arrow.up.left.and.arrow.down.right", tint: Color(red: 0.33, green: 0.77, blue: 0.36),
                     label: "Full Screen \(thumb.title)"
@@ -432,19 +434,24 @@ private struct WindowButton: View {
     let action: () -> Void
 
     @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
+        // A disabled button still hears the pointer; it stays grey and does not light up.
+        let isLit = isHovered && isEnabled
         Button(action: action) {
             // The glyph and rim are the button's own colour, darkened, as on a window's traffic lights.
             Image(systemName: symbol)
                 .font(.system(size: 7, weight: .heavy))
-                .foregroundStyle(tint.mix(with: .black, by: isHovered ? 0.7 : 0.55))
+                .foregroundStyle(tint.mix(with: .black, by: isLit ? 0.7 : 0.55))
                 .frame(width: 13, height: 13)
                 .background(tint.gradient, in: .circle)
                 .overlay(Circle().strokeBorder(tint.mix(with: .black, by: 0.3), lineWidth: 0.5))
-                .brightness(isHovered ? 0.12 : 0)
-                .scaleEffect(isHovered ? 1.2 : 1)
-                .shadow(color: tint.opacity(isHovered ? 0.6 : 0), radius: 4)
+                .brightness(isLit ? 0.12 : 0)
+                .scaleEffect(isLit ? 1.2 : 1)
+                .shadow(color: tint.opacity(isLit ? 0.6 : 0), radius: 4)
+                .saturation(isEnabled ? 1 : 0)
+                .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(.plain)
         .onHover { hovering in
