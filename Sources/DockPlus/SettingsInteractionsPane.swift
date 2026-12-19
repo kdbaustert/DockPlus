@@ -102,7 +102,7 @@ struct InteractionsPane: View {
                     .disabled(!settings.showsWindowPreviews)
                 SettingsToggle(
                     title: "Window controls",
-                    subtitle: "A title and close button on each preview.",
+                    subtitle: "Quit, close, minimize, full screen and new window buttons, and the title, on each preview.",
                     isOn: $settings.previewShowsControls)
                     .disabled(!settings.showsWindowPreviews)
                 SettingsToggle(

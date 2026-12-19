@@ -489,21 +489,10 @@ enum WindowActions {
         let serverTitle = (info?.first?[kCGWindowName as String] as? String).flatMap { $0.isEmpty ? nil : $0 }
         guard let title = serverTitle ?? axWindow.flatMap({ string(of: $0, kAXTitleAttribute) })
         else { return nil }
-        // A timeout holds only for the element it is set on, and these reads run on the main actor:
-        // without it a stalled app holds the bar for the default six seconds per read.
-        let limited = { (element: AXUIElement) -> AXUIElement in
-            AXUIElementSetMessagingTimeout(element, 0.3)
-            return element
-        }
-        let app = limited(AXUIElementCreateApplication(pid))
-        var bar: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &bar) == .success,
-              let bar = bar.map({ limited($0 as! AXUIElement) })
-        else { return nil }
         // From the right, where the Window menu sits next to Help, stopping at the first menu that
         // lists windows: Xcode's menus hold hundreds of items, two reads each. AppKit sets this
         // action on every item it adds to a windows menu, whatever the menu is called.
-        for menu in children(of: bar).reversed().map(limited).flatMap(children(of:)).map(limited) {
+        for menu in menus(of: pid).reversed() {
             let items = children(of: menu).map(limited)
                 .filter { string(of: $0, kAXIdentifierAttribute) == "makeKeyAndOrderFront:" }
             guard !items.isEmpty else { continue }
@@ -511,6 +500,40 @@ enum WindowActions {
             return windowMenuIndex(forTitle: title, in: titles).map { items[$0] }
         }
         return nil
+    }
+
+    /// The app's menu item bound to ⌘N, File ▸ New Window or its equivalent. Left to right, so the
+    /// search stops at File, the second menu, in nearly every app.
+    private static func newWindowMenuItem(pid: pid_t) -> AXUIElement? {
+        for menu in menus(of: pid).dropFirst() {
+            let item = children(of: menu).map(limited).first { item in
+                var modifiers: CFTypeRef?
+                // No modifier bits set means ⌘ alone.
+                return string(of: item, kAXMenuItemCmdCharAttribute) == "N"
+                    && AXUIElementCopyAttributeValue(
+                        item, kAXMenuItemCmdModifiersAttribute as CFString, &modifiers) == .success
+                    && (modifiers as? Int) == 0
+            }
+            if let item { return item }
+        }
+        return nil
+    }
+
+    /// The menus in the app's menu bar, left to right, the Apple menu first.
+    private static func menus(of pid: pid_t) -> [AXUIElement] {
+        let app = limited(AXUIElementCreateApplication(pid))
+        var bar: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &bar) == .success,
+              let bar = bar.map({ limited($0 as! AXUIElement) })
+        else { return [] }
+        return children(of: bar).map(limited).flatMap(children(of:)).map(limited)
+    }
+
+    /// A timeout holds only for the element it is set on, and the menu reads run on the main actor:
+    /// without it a stalled app holds the bar for the default six seconds per read.
+    private static func limited(_ element: AXUIElement) -> AXUIElement {
+        AXUIElementSetMessagingTimeout(element, 0.3)
+        return element
     }
 
     /// Which of a Window menu's item titles names the window titled `title`. Two windows with one
@@ -557,17 +580,42 @@ enum WindowActions {
 
     /// Presses the window's own close button — closing is the window's decision, not a kill.
     static func close(_ windowID: CGWindowID, pid: pid_t) {
-        guard let window = element(for: windowID, pid: pid) else {
-            // The close button is only reachable over Accessibility. Without it the click would do
-            // nothing and say nothing, so ask for it — once per run, shared with DockModel's restore.
-            if !AXIsProcessTrusted() { _ = requestAccessibilityOnce() }
-            return
-        }
+        pressButton(kAXCloseButtonAttribute, of: windowID, pid: pid)
+    }
+
+    /// Presses the window's green button, so a second press leaves full screen again.
+    static func toggleFullScreen(_ windowID: CGWindowID, pid: pid_t) {
+        pressButton(kAXFullScreenButtonAttribute, of: windowID, pid: pid)
+    }
+
+    static func minimize(_ windowID: CGWindowID, pid: pid_t) {
+        guard let window = elementForControls(windowID, pid: pid) else { return }
+        AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+    }
+
+    /// Brings the app forward and presses its ⌘N item. An app without one is only brought forward.
+    static func openNewWindow(pid: pid_t) {
+        NSRunningApplication(processIdentifier: pid)?.activate()
+        guard requestAccessibilityOnce(), let item = newWindowMenuItem(pid: pid) else { return }
+        AXUIElementPerformAction(item, kAXPressAction as CFString)
+    }
+
+    private static func pressButton(_ attribute: String, of windowID: CGWindowID, pid: pid_t) {
+        guard let window = elementForControls(windowID, pid: pid) else { return }
         var button: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(window, kAXCloseButtonAttribute as CFString, &button) == .success,
+        guard AXUIElementCopyAttributeValue(window, attribute as CFString, &button) == .success,
               let button = button.map({ $0 as! AXUIElement })
         else { return }
         AXUIElementPerformAction(button, kAXPressAction as CFString)
+    }
+
+    /// The window a preview's buttons act on. They are only reachable over Accessibility; without
+    /// it the click would do nothing and say nothing, so ask for it — once per run, shared with
+    /// DockModel's restore.
+    private static func elementForControls(_ windowID: CGWindowID, pid: pid_t) -> AXUIElement? {
+        let window = element(for: windowID, pid: pid)
+        if window == nil, !AXIsProcessTrusted() { _ = requestAccessibilityOnce() }
+        return window
     }
 
     private static func element(for windowID: CGWindowID, pid: pid_t) -> AXUIElement? {

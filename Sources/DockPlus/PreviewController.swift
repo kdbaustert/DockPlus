@@ -12,7 +12,8 @@ final class PreviewController {
     /// Switching between icons while the panel is already up ignores most of the dwell — as the
     /// Windows taskbar does, where only the first preview waits.
     private static let switchDelay: TimeInterval = 0.1
-    private static let thumbHeight: CGFloat = 140
+    fileprivate static let thumbHeight: CGFloat = 175
+    fileprivate static let thumbWidth: CGFloat = 280
 
     private let settings: DockSettings
     private let panel = DockPopupPanel()
@@ -28,6 +29,8 @@ final class PreviewController {
     private var captureTask: Task<Void, Never>?
     private var refreshTimer: Timer?
     private var pointerInPanel = false
+    /// The last CPU and memory reading of the shown app; the next one is measured against it.
+    private var lastUsage: ProcessUsage.Sample?
     /// The screen this dock lives on — where the panel must stay, whichever screen is "first".
     private weak var clampScreen: NSScreen?
 
@@ -96,6 +99,7 @@ final class PreviewController {
         hoverStart = nil
         leftAt = nil
         pointerInPanel = false
+        lastUsage = nil
         orderOutPanel()
     }
 
@@ -121,10 +125,15 @@ final class PreviewController {
 
         captureTask?.cancel()
         let scale = clampScreen?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
+        // On a live refresh this is the last refresh's reading; on a first show, the capture's own
+        // length is the only span there is to measure CPU over.
+        let usageBefore = lastUsage?.pid == pid ? lastUsage : ProcessUsage.sample(pid)
         captureTask = Task { [weak self] in
             let result = await WindowCapture.thumbnails(pid: pid, maxHeight: Self.thumbHeight, scale: scale)
             guard let self, !Task.isCancelled, shownItemID == item.id else { return }
             captureTask = nil
+            let usage = ProcessUsage.sample(pid)
+            lastUsage = usage
             let thumbs = onThisDisplay(result ?? [])
             guard !thumbs.isEmpty else {
                 // Running, but nothing to show — a windowless agent, every capture came up blank, a
@@ -143,24 +152,44 @@ final class PreviewController {
                 orderOutPanel()
                 return
             }
-            let raise: (CGWindowID) -> Void = { [weak self] id in
-                WindowActions.raise(id, pid: pid)
-                self?.hide()
-            }
-            let close: (CGWindowID) -> Void = { [weak self] id in
-                WindowActions.close(id, pid: pid)
-                // The window needs a moment to go; then what is left is re-captured.
-                Task { [weak self] in
-                    try? await Task.sleep(for: .milliseconds(450))
-                    guard let self, shownItemID == item.id else { return }
-                    shownItemID = nil
-                    show(item, at: anchor)
-                }
-            }
+            let actions = PreviewActions(
+                raise: { [weak self] id in
+                    WindowActions.raise(id, pid: pid)
+                    self?.hide()
+                },
+                close: { [weak self] id in
+                    WindowActions.close(id, pid: pid)
+                    // The window needs a moment to go; then what is left is re-captured.
+                    Task { [weak self] in
+                        try? await Task.sleep(for: .milliseconds(450))
+                        guard let self, shownItemID == item.id else { return }
+                        shownItemID = nil
+                        show(item, at: anchor)
+                    }
+                },
+                minimize: { id in WindowActions.minimize(id, pid: pid) },
+                toggleFullScreen: { [weak self] id in
+                    WindowActions.toggleFullScreen(id, pid: pid)
+                    self?.hide()
+                },
+                openNewWindow: { [weak self] in
+                    WindowActions.openNewWindow(pid: pid)
+                    self?.hide()
+                },
+                quit: { [weak self] in
+                    NSRunningApplication(processIdentifier: pid)?.terminate()
+                    self?.hide()
+                })
+            let header = thumbs.count > 1
+                ? PreviewHeader(
+                    icon: NSRunningApplication(processIdentifier: pid)?.icon,
+                    cpuPercent: usageBefore.flatMap { before in usage.flatMap { ProcessUsage.cpuPercent(from: before, to: $0) } },
+                    memory: usage?.footprint)
+                : nil
             present({ width in
                 PreviewStrip(
-                    thumbs: thumbs, showsControls: settings.previewShowsControls, width: width,
-                    raise: raise, close: close)
+                    appName: item.name, header: header, thumbs: thumbs,
+                    showsControls: settings.previewShowsControls, width: width, actions: actions)
             }, at: anchor)
             startRefresh(item, at: anchor)
         }
@@ -233,61 +262,197 @@ final class PreviewController {
     }
 }
 
-/// The strip of thumbnails. Click one to jump to that window; the controls row adds each window's
-/// title and a close button.
+/// What the preview's thumbnails and buttons do, each already bound to the app.
+private struct PreviewActions {
+    let raise: (CGWindowID) -> Void
+    let close: (CGWindowID) -> Void
+    let minimize: (CGWindowID) -> Void
+    let toggleFullScreen: (CGWindowID) -> Void
+    let openNewWindow: () -> Void
+    let quit: () -> Void
+}
+
+/// The app line above the cards, shown when the app has more than one window.
+private struct PreviewHeader {
+    let icon: NSImage?
+    /// Nil when there was no earlier reading to measure against.
+    let cpuPercent: Double?
+    let memory: UInt64?
+}
+
+/// The strip of window cards. Click one to jump to that window; with controls on, each card has a
+/// pill of window buttons and a pill with the window's title above its thumbnail.
 private struct PreviewStrip: View {
+    let appName: String
+    let header: PreviewHeader?
     let thumbs: [WindowThumb]
     let showsControls: Bool
     /// Narrower than the strip's own width when there are more windows than fit.
     let width: CGFloat?
-    let raise: (CGWindowID) -> Void
-    let close: (CGWindowID) -> Void
+    let actions: PreviewActions
+
+    @State private var hoveredID: CGWindowID?
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            if let header {
+                headerRow(header)
+            }
+            cards
+        }
+        .padding(10)
+        // The Settings window's material, lighter than glass over a dark desktop. 25 pt: the cards'
+        // 15 pt corners plus the 10 pt around them, so the two curves run parallel.
+        .background { VisualEffectBackground(material: .underWindowBackground) }
+        .clipShape(.rect(cornerRadius: 25))
+        .overlay(RoundedRectangle(cornerRadius: 25).strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
+        .padding(4)
+        .frame(width: width)
+    }
+
+    private func headerRow(_ header: PreviewHeader) -> some View {
+        HStack(spacing: 8) {
+            if let icon = header.icon {
+                Image(nsImage: icon)
+                    .resizable()
+                    .frame(width: 18, height: 18)
+            }
+            Text(appName)
+                .font(.system(size: 13, weight: .bold))
+            Group {
+                if let cpu = header.cpuPercent {
+                    Text("CPU \(Int(cpu.rounded()))%")
+                }
+                if let memory = header.memory {
+                    Text("RAM \(ByteCountFormatter.string(fromByteCount: Int64(memory), countStyle: .memory))")
+                }
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 4)
+    }
+
+    private var cards: some View {
+        HStack(alignment: .top, spacing: 10) {
             ForEach(thumbs) { thumb in
-                VStack(spacing: 5) {
+                let isHovered = hoveredID == thumb.id
+                // One card per window: the button and title pills on top, the thumbnail under them.
+                VStack(spacing: 6) {
                     if showsControls {
-                        HStack(spacing: 6) {
-                            Button {
-                                close(thumb.id)
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Close \(thumb.title)")
-                            Text(thumb.title)
-                                .font(.system(size: 11, weight: .medium))
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer(minLength: 0)
-                        }
+                        // With several windows, only the card under the pointer has its colours.
+                        toolbar(for: thumb, isActive: isHovered || thumbs.count == 1)
                     }
                     Image(decorative: thumb.image, scale: thumb.scale)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: 220, maxHeight: 140)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .frame(maxWidth: PreviewController.thumbWidth, maxHeight: PreviewController.thumbHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .strokeBorder(.primary.opacity(0.15), lineWidth: 0.5))
+                        // A window narrower than the pills sits centred under them.
+                        .frame(maxWidth: .infinity)
                 }
-                // The thumbnail's own cap. Without it a long window title is what sizes the tile:
-                // the Text's one-line ideal width is the whole title, and nothing above narrows it.
-                .frame(maxWidth: 220)
+                // Every card as tall as the tallest, its pills at the top: the HStack's fixed
+                // height below is that tallest card's.
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(6)
+                // The Settings cards' fill and border, on the same material; the accent on hover.
+                .background(
+                    isHovered ? Color.accentColor.opacity(0.12) : SettingsChrome.cardFill,
+                    in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(
+                            isHovered ? Color.accentColor : SettingsChrome.cardBorder,
+                            lineWidth: isHovered ? 2 : SettingsChrome.hairline))
+                // The card's own cap. Without it a long window title is what sizes the card: the
+                // Text's one-line ideal width is the whole title, and nothing above narrows it.
+                .frame(maxWidth: PreviewController.thumbWidth + 12)
                 .contentShape(Rectangle())
-                .onTapGesture { raise(thumb.id) }
+                .onHover { hovering in
+                    withAnimation(.easeOut(duration: 0.12)) {
+                        if hovering {
+                            hoveredID = thumb.id
+                        } else if hoveredID == thumb.id {
+                            hoveredID = nil
+                        }
+                    }
+                }
+                .onTapGesture { actions.raise(thumb.id) }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(thumb.title)
                 .accessibilityAddTraits(.isButton)
             }
         }
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
-        .padding(4)
-        .frame(width: width)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func toolbar(for thumb: WindowThumb, isActive: Bool) -> some View {
+        HStack(spacing: 15) {
+            HStack(spacing: 10) {
+                WindowButton(symbol: "power", tint: Color(red: 0.89, green: 0.29, blue: 0.47), label: "Quit \(appName)", action: actions.quit)
+                WindowButton(symbol: "xmark", tint: Color(red: 0.93, green: 0.33, blue: 0.29), label: "Close \(thumb.title)") {
+                    actions.close(thumb.id)
+                }
+                WindowButton(symbol: "minus", tint: Color(red: 0.96, green: 0.78, blue: 0.27), label: "Minimize \(thumb.title)") {
+                    actions.minimize(thumb.id)
+                }
+                WindowButton(
+                    symbol: "arrow.up.left.and.arrow.down.right", tint: Color(red: 0.33, green: 0.77, blue: 0.36),
+                    label: "Full Screen \(thumb.title)"
+                ) {
+                    actions.toggleFullScreen(thumb.id)
+                }
+                WindowButton(symbol: "plus", tint: Color(red: 0.53, green: 0.67, blue: 0.97), label: "New \(appName) Window", action: actions.openNewWindow)
+            }
+            .saturation(isActive ? 1 : 0)
+            .opacity(isActive ? 1 : 0.5)
+            .padding(.horizontal, 9)
+            .frame(height: 24)
+            .background(.black.opacity(0.15), in: .capsule)
+            Text(thumb.title)
+                .font(.system(size: 12, weight: .bold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                .background(.black.opacity(0.15), in: .capsule)
+        }
+    }
+}
+
+/// One round, coloured button in a preview's controls pill, drawn like a window's traffic lights.
+private struct WindowButton: View {
+    let symbol: String
+    let tint: Color
+    let label: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            // The glyph and rim are the button's own colour, darkened, as on a window's traffic lights.
+            Image(systemName: symbol)
+                .font(.system(size: 7, weight: .heavy))
+                .foregroundStyle(tint.mix(with: .black, by: isHovered ? 0.7 : 0.55))
+                .frame(width: 13, height: 13)
+                .background(tint.gradient, in: .circle)
+                .overlay(Circle().strokeBorder(tint.mix(with: .black, by: 0.3), lineWidth: 0.5))
+                .brightness(isHovered ? 0.12 : 0)
+                .scaleEffect(isHovered ? 1.2 : 1)
+                .shadow(color: tint.opacity(isHovered ? 0.6 : 0), radius: 4)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering }
+        }
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
 
