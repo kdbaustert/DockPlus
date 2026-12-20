@@ -19,6 +19,8 @@ struct DockItem: Identifiable, Equatable, Sendable {
     var windowID: CGWindowID?
     /// And the app that window belongs to, for VoiceOver — looked up once per rebuild, not per render.
     var appName: String?
+    /// The calendar tile is showing its Join button, which needs room of its own beside the text.
+    var showsJoin = false
 
     /// The widget this tile stands for, parsed out of its "widget:" id; nil for everything else.
     var widgetName: String? {
@@ -37,7 +39,7 @@ struct DockItem: Identifiable, Equatable, Sendable {
         case .weather: .fixed(128)
         case .clock: .fixed(84)
         case .battery: .fixed(84)
-        case .calendar: .fixed(156)
+        case .calendar: .fixed(showsJoin ? 208 : 156)
         case .keepAwake: .fixed(108)
         case .cpu, .memory: .fixed(84)
         }
@@ -345,7 +347,7 @@ final class DockModel {
                  settings.showsClock, settings.showsBattery, settings.showsCalendar,
                  settings.showsKeepAwake, settings.showsCPU, settings.showsMemory,
                  settings.widgetOrder,
-                 settings.edge, settings.showsRecentApps)
+                 settings.edge, settings.showsRecentApps, WidgetsModel.shared.calendarMeetingURL)
         } onChange: { [weak self] in
             // Switching recents off forgets the list: the settings footer says it is kept only
             // while the switch is on, and a stale one came back when it was turned on again.
@@ -475,7 +477,7 @@ final class DockModel {
             running: running.map(RunningApp.init), recent: settings.showsRecentApps ? settings.recentApps : [],
             minimized: minimizedWindows,
             widgetOrder: settings.widgetOrder, enabledWidgets: enabledWidgets, edge: settings.edge,
-            anchors: runningAnchors,
+            anchors: runningAnchors, showsJoin: WidgetsModel.shared.calendarMeetingURL != nil,
             fileExists: { FileManager.default.fileExists(atPath: $0) },
             isFolder: { path in
                 var isDirectory: ObjCBool = false
@@ -525,7 +527,7 @@ final class DockModel {
     nonisolated static func items(
         pinned: [String], hidden: [String], stacks: [String], running: [RunningApp], recent: [String],
         minimized: [MinimizedWindow], widgetOrder: [String], enabledWidgets: Set<String>, edge: DockEdge,
-        anchors: [String: String] = [:],
+        anchors: [String: String] = [:], showsJoin: Bool = false,
         fileExists: (String) -> Bool, isFolder: (String) -> Bool, displayName: (String) -> String
     ) -> [DockItem] {
         var runningByID: [String: RunningApp] = [:]
@@ -625,7 +627,7 @@ final class DockModel {
             guard enabledWidgets.contains(name) else { continue }
             result.append(DockItem(
                 id: widgetIDPrefix + name, kind: kind, url: nil, name: name, isPinned: true, isRunning: false,
-                pid: nil))
+                pid: nil, showsJoin: kind == .calendar && showsJoin))
         }
         return result
     }

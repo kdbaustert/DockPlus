@@ -374,6 +374,17 @@ struct CalendarTile: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            if let meetingURL = widgets.calendarMeetingURL {
+                Button { NSWorkspace.shared.open(meetingURL) } label: {
+                    Text("Join")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.accentColor, in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 7)
         .widgetTile(width: width, height: height)
@@ -384,7 +395,15 @@ struct CalendarTile: View {
         .accessibilityValue(accessibilityValue)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { press() }
+        .accessibilityActions {
+            if let meetingURL = widgets.calendarMeetingURL {
+                Button("Join Meeting") { NSWorkspace.shared.open(meetingURL) }
+            }
+        }
         .contextMenu {
+            if let meetingURL = widgets.calendarMeetingURL {
+                Button("Join Meeting") { NSWorkspace.shared.open(meetingURL) }
+            }
             switch widgets.calendarAccess {
             case .granted: Button("Open Calendar") { openCalendar() }
             case .notDetermined: Button("Allow Calendar Access…") { widgets.requestCalendarAccess() }

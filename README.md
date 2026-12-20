@@ -31,7 +31,7 @@ sight.
   to it, even on another Desktop or display.
 - **Minimized windows** sit beside the Trash as their own snapshot tiles, as in the macOS Dock.
 - **Widgets:** now playing (Spotify and Music, with playback controls), weather, a clock, your
-  next calendar event today, battery charge on Macs that have a battery, keep awake, which
+  next calendar event today, with a Join button for Zoom, Meet and Teams calls, battery charge on Macs that have a battery, keep awake, which
   stops your Mac and its display from sleeping until you turn it off or for a set time, and CPU
   and memory, which show how much of each the whole Mac is using. You can reorder them by
   dragging.

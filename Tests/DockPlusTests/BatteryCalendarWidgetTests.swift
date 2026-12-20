@@ -110,4 +110,45 @@ final class BatteryCalendarWidgetTests: XCTestCase {
         // An event running past midnight still wakes the tile at midnight, for the new day.
         XCTAssertEqual(WidgetsModel.nextCalendarBoundary(in: [entry("Late", 500, 700)], after: at(550), dayEnd: dayEnd), dayEnd)
     }
+
+    // MARK: - Joining a meeting
+
+    private func call(_ title: String, _ start: Double, _ end: Double) -> CalendarEntry {
+        CalendarEntry(title: title, start: at(start), end: at(end), meetingURL: URL(string: "https://zoom.us/j/1"))
+    }
+
+    /// The next call takes over the tile five minutes early, even from one still under way.
+    func testACallShowsFiveMinutesBeforeItStarts() {
+        let entries = [call("First", 0, 30), call("Second", 30, 60)]
+        XCTAssertEqual(WidgetsModel.calendarEvent(in: entries, at: at(24))?.title, "First")
+        XCTAssertEqual(WidgetsModel.calendarEvent(in: entries, at: at(25))?.title, "Second")
+    }
+
+    func testBoundaryWakesTheTileWhenACallBecomesJoinable() {
+        XCTAssertEqual(WidgetsModel.nextCalendarBoundary(in: [call("A", 30, 60)], after: at(0), dayEnd: at(600)), at(25))
+        XCTAssertEqual(WidgetsModel.nextCalendarBoundary(in: [call("A", 30, 60)], after: at(25), dayEnd: at(600)), at(30))
+    }
+
+    func testFindsTheJoinLinkInAnInvitation() {
+        let invitations = [
+            "Join with Google Meet: https://meet.google.com/abc-defg-hij\nOr dial https://tel.meet/abc-defg-hij?pin=1":
+                "https://meet.google.com/abc-defg-hij",
+            "Find your number: https://us02web.zoom.us/u/kabc <a href=\"https://us02web.zoom.us/j/123?pwd=abc.1\">Join</a>":
+                "https://us02web.zoom.us/j/123?pwd=abc.1",
+            "Options<https://teams.microsoft.com/meetingOptions/?a=b> Join<https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0>":
+                "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0",
+        ]
+        for (text, link) in invitations {
+            XCTAssertEqual(CalendarEntry.meetingURL(in: ["Room 4", text])?.absoluteString, link)
+        }
+    }
+
+    /// An invitation can come from anyone, so a look-alike host must not get a Join button.
+    func testOtherLinksAreNotMeetings() {
+        let texts = [
+            "https://example.com/j/123", "https://notzoom.us/j/123", "https://zoom.us.example.com/j/123",
+            "http://zoom.us/j/123", "https://meet.google.com/", "https://support.zoom.us/hc",
+        ]
+        for text in texts { XCTAssertNil(CalendarEntry.meetingURL(in: [text]), text) }
+    }
 }

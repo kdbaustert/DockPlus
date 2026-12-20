@@ -58,6 +58,8 @@ final class WidgetsModel {
     /// The next event's title; nil when there are no more today.
     var calendarTitle: String?
     var calendarTime = ""
+    /// The link of the event shown, once it is time to join it.
+    var calendarMeetingURL: URL?
 
     // MARK: Keep awake
     var isKeepingAwake = false

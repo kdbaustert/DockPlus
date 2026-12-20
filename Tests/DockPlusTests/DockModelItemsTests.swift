@@ -20,11 +20,12 @@ final class DockModelItemsTests: XCTestCase {
         pinned: [String] = [], hidden: [String] = [], stacks: [String] = [],
         running: [DockModel.RunningApp] = [], recent: [String] = [], minimized: [MinimizedWindow] = [],
         widgetOrder: [String] = canonicalWidgetOrder, enabledWidgets: Set<String> = [], edge: DockEdge = .bottom,
-        anchors: [String: String] = [:], missing: Set<String> = [], folders: Set<String> = []
+        anchors: [String: String] = [:], showsJoin: Bool = false, missing: Set<String> = [], folders: Set<String> = []
     ) -> [DockItem] {
         DockModel.items(
             pinned: pinned, hidden: hidden, stacks: stacks, running: running, recent: recent, minimized: minimized,
             widgetOrder: widgetOrder, enabledWidgets: enabledWidgets, edge: edge, anchors: anchors,
+            showsJoin: showsJoin,
             fileExists: { !missing.contains($0) }, isFolder: { folders.contains($0) },
             displayName: { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent })
     }
@@ -135,6 +136,15 @@ final class DockModelItemsTests: XCTestCase {
         let list = items(enabledWidgets: ["battery", "calendar"])
         XCTAssertEqual(list.suffix(2).map(\.id), ["widget:calendar", "widget:battery"])
         XCTAssertEqual(list.suffix(2).map(\.kind), [.calendar, .battery])
+    }
+
+    /// Only the calendar grows: the flag must not reach the tiles beside it.
+    func testCalendarIsWiderWhileItShowsJoin() {
+        let widths = [false, true].map { showsJoin in
+            items(enabledWidgets: ["battery", "calendar"], showsJoin: showsJoin).suffix(2)
+                .map { $0.spec(for: DockMetrics()).resting }
+        }
+        XCTAssertEqual(widths, [[156, 84], [208, 84]])
     }
 
     func testKeepAwakeWidgetHasItsKind() {
