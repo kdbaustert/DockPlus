@@ -82,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeSleep()
     }
 
+    /// For the Show Dock action in Shortcuts.
+    func showDock() { keyboardLauncher?.show() }
+
     private var dockAtPointer: DockController? {
         controllers.first { $0.ownsPointer } ?? controllers.first
     }

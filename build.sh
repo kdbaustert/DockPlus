@@ -36,6 +36,36 @@ fi
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
+# Xcode runs this tool for an app target and SwiftPM never does. Without its output in Resources,
+# macOS doesn't know the actions in DockIntents.swift exist. It reads the constants the compiler
+# leaves beside the object files, which SwiftPM's older build system (plain builds before Xcode 27)
+# doesn't write, so that build goes without its actions.
+# The target's folder is DockPlus-p.build from Xcode 27 and DockPlus.build from Xcode 26.
+TARGETS="$(dirname "$BIN")/../../Intermediates.noindex/DockPlus.build/Release"
+CONST_VALUES="$(find "$TARGETS" -path '*/Objects-normal/arm64/*.swiftconstvalues' 2>/dev/null || true)"
+if [[ -n "$CONST_VALUES" ]]; then
+    # A real file: the tool can't open the /dev/fd path of a <(...).
+    echo "$CONST_VALUES" > build/const-values.txt
+    echo "==> Extracting the Shortcuts actions"
+    xcrun appintentsmetadataprocessor \
+        --output "$APP/Contents/Resources" \
+        --module-name DockPlus \
+        --toolchain-dir "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain" \
+        --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" \
+        --xcode-version "$(xcodebuild -version | awk '/Build version/ { print $3 }')" \
+        --platform-family macOS --deployment-target 26.0 --target-triple arm64-apple-macos26.0 \
+        --source-file-list "$(dirname "$CONST_VALUES")/DockPlus.SwiftFileList" \
+        --swift-const-vals-list build/const-values.txt
+    rm build/const-values.txt
+    # It exits 0 when it finds nothing to extract.
+    if [[ ! -d "$APP/Contents/Resources/Metadata.appintents" ]]; then
+        echo "==> ERROR: no Shortcuts actions were extracted" >&2
+        exit 1
+    fi
+else
+    echo "==> WARNING: no .swiftconstvalues from this toolchain; the Shortcuts actions are left out" >&2
+fi
+
 # SwiftPM links Sparkle.framework but does nothing to put it inside a bundle assembled by hand, so
 # without these steps the app launches and dies on its first Sparkle call with dyld's "Library not
 # loaded". Copy the macOS slice in, point an rpath at it, and sign it before the app (below).

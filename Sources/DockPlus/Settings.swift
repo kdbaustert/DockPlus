@@ -14,7 +14,7 @@ enum DockEdge: String, CaseIterable {
 }
 
 /// Where the dock lives when more than one screen is attached.
-enum DisplayMode: String, CaseIterable {
+enum DisplayMode: String, CaseIterable, Sendable {
     /// Moves to whichever screen the pointer is on.
     case followPointer
     /// Stays on the screen with the menu bar.
