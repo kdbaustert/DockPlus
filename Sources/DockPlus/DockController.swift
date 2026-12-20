@@ -35,8 +35,11 @@ final class DockController {
     /// Kept so tearDown can remove them: block observers outlive their controller otherwise, and
     /// every display change would leave two more behind.
     private var observers: [NSObjectProtocol] = []
-    /// The event monitors that stand in for the timer while the pointer rests away from the edge.
-    private var monitors: [Any] = []
+    /// The event tap that stands in for the timer while the pointer rests away from the edge, nil if
+    /// macOS refused it. One for the controller's life, switched on and off: an NSEvent global monitor
+    /// leaked a Mach port each time it was added and removed (30 over 30 cycles, measured on macOS
+    /// 27.3), and every rest of the pointer did both. Switching the tap costs none.
+    private lazy var pointerTap = makePointerTap()
     private var lastMouse: NSPoint?
     private var stillTicks = 0
     /// When the button came up during a drag from the bar, and whether that was clear of it; see
@@ -150,7 +153,7 @@ final class DockController {
         missionControlTimer = nil
         activeSpaceRecheck?.invalidate()
         activeSpaceRecheck = nil
-        disarmMonitors()
+        if let pointerTap { CFMachPortInvalidate(pointerTap) }
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
         for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
@@ -192,7 +195,7 @@ final class DockController {
         if paused {
             timer?.invalidate()
             timer = nil
-            disarmMonitors()
+            disarmPointerTap()
             previews.hide()
             grid.close()
         } else {
@@ -275,7 +278,7 @@ final class DockController {
     /// near it for `slowAfterStillTicks`, and to nothing once it has rested off the bar — see `canIdle`.
     private func setPolling(fast: Bool) {
         guard !isPaused, timer == nil || fast != isPollingFast else { return }
-        disarmMonitors()
+        disarmPointerTap()
         timer?.invalidate()
         isPollingFast = fast
         // This dock's own display: with a ProMotion laptop beside a 60 Hz monitor, the first screen's
@@ -426,11 +429,11 @@ final class DockController {
     /// under way, and the poll is what notices it reaching the bar — nor while a hide, a reveal, a
     /// menu or a preview is still counting down on the ticks. A stack's grid is not on the list: it
     /// keeps the dock up by holding `leftBarAt` off, which needs no tick, and wakes the poll as it
-    /// closes.
+    /// closes. And not without the tap, or nothing would start the poll again.
     private func canIdle() -> Bool {
         stillTicks >= Self.idleAfterStillTicks && NSEvent.pressedMouseButtons == 0
             && leftBarAt == nil && edgeHeldAt == nil && openMenus == 0 && !previews.isActive
-            && !state.isOverBar && model.drag == nil
+            && !state.isOverBar && model.drag == nil && pointerTap != nil
     }
 
     /// A drag from the bar: the gap follows the pointer along it. SwiftUI reports no end to a drag,
@@ -468,44 +471,54 @@ final class DockController {
     /// kVK_Escape, without importing Carbon for one constant.
     private static let escapeKey: CGKeyCode = 0x35
 
-    /// The timer stops and the first mouse event of any kind starts it again. The monitors are
-    /// removed as soon as one fires, so a moving pointer costs the 10 Hz poll, not an event per
-    /// move. Global for other apps' events; local for DockPlus's own windows — Settings — which a
-    /// global monitor never sees. The objection to monitors above is about the pointer over the
-    /// panel, and at rest the panel ignores the mouse, so events go to whatever is beneath it.
+    /// The timer stops and the first mouse event of any kind starts it again. The tap goes off as
+    /// soon as one arrives, so a moving pointer costs the 10 Hz poll, not an event per move.
     private func goIdle() {
         timer?.invalidate()
         timer = nil
         stillTicks = 0
-        guard monitors.isEmpty else { return }
-        let mask: NSEvent.EventTypeMask = [
+        if let pointerTap { CGEvent.tapEnable(tap: pointerTap, enable: true) }
+    }
+
+    /// Listen-only, and at the session, so it sees the mouse over other apps' windows and DockPlus's
+    /// own (Settings) alike.
+    private func makePointerTap() -> CFMachPort? {
+        let types: [CGEventType] = [
             .mouseMoved, .leftMouseDown, .leftMouseDragged, .rightMouseDown, .rightMouseDragged,
             .otherMouseDown, .otherMouseDragged, .scrollWheel,
         ]
-        // A tick at once, not at the first slow one: idle now happens beside the bar too, and a
-        // pointer moving onto it from there would wait a tenth of a second for magnification.
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.wake() }
-        }) {
-            monitors.append(global)
-        }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
-            MainActor.assumeIsolated { self?.wake() }
-            return event
-        }) {
-            monitors.append(local)
-        }
+        // A C callback cannot capture, so the controller rides along, unretained: `tearDown`
+        // invalidates the tap before the controller goes.
+        let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+            eventsOfInterest: types.reduce(0) { $0 | 1 << CGEventMask($1.rawValue) },
+            callback: { _, _, event, context in
+                if let context {
+                    MainActor.assumeIsolated {
+                        let controller = Unmanaged<DockController>.fromOpaque(context).takeUnretainedValue()
+                        // Any event type, so a tap macOS switched off for being slow wakes the poll
+                        // too, and the next rest switches it back on. Only from idle: switching the
+                        // tap off reports an event of its own, with the poll already running.
+                        if controller.timer == nil { controller.wake() }
+                    }
+                }
+                return Unmanaged.passUnretained(event)
+            }, userInfo: Unmanaged.passUnretained(self).toOpaque())
+        guard let tap else { return nil }
+        CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+        return tap
     }
 
+    /// A tick at once, not at the first slow one: idle now happens beside the bar too, and a pointer
+    /// moving onto it from there would wait a tenth of a second for magnification.
     private func wake() {
         setPolling(fast: false)
         guard timer != nil else { return }
         tick()
     }
 
-    private func disarmMonitors() {
-        for monitor in monitors { NSEvent.removeMonitor(monitor) }
-        monitors = []
+    private func disarmPointerTap() {
+        if let pointerTap { CGEvent.tapEnable(tap: pointerTap, enable: false) }
     }
 
     /// Auto-hide in force right now. With "only when a window overlaps", a dock nothing overlaps
