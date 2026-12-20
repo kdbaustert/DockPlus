@@ -36,6 +36,7 @@ sight.
   and memory, which show how much of each the whole Mac is using. You can reorder them by
   dragging.
 - **Stacks** for folders such as Downloads, shown as a menu or a grid, each with its own sort order and subfolders you can open, and **spacers** to group icons.
+- **Download progress.** A stack's icon shows a bar while a file downloads into its folder. This works with apps that report their progress to macOS; Chrome does.
 - **Magnification**, with adjustable amount and reach, and an option to start growing as the
   pointer approaches.
 - **Auto-hide**, with adjustable sensitivity, delay and speed.

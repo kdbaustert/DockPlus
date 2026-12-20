@@ -105,6 +105,7 @@ final class DockModel {
     private(set) var launching: Set<String> = []
     /// Each app's badge — an unread count, usually — by item id.
     var badges: [String: String] = [:]
+    let folderProgress = FolderProgress()
     /// The windows each app's context menu asked for, by pid. Not one slot for the open menu: SwiftUI
     /// keeps every menu it has built observing this, so with one slot two apps' menus took it from
     /// each other forever and the open one flashed (measured). See `requestMenuWindows` in
@@ -220,6 +221,7 @@ final class DockModel {
         refreshMinimizedWindows()
         refreshBadges()
         refreshWindowCounts()
+        folderProgress.watch(settings.stacks)
         trackItems()
         // Minimized windows: on every app switch, ask the app just left — the one that may have
         // minimized its last window on the way out — and the one arrived; on the timer below, the
@@ -350,6 +352,7 @@ final class DockModel {
             if let settings = self?.settings, !settings.showsRecentApps, !settings.recentApps.isEmpty {
                 settings.recentApps = []
             }
+            if let self { folderProgress.watch(settings.stacks) }
             self?.rebuild()
         }
     }

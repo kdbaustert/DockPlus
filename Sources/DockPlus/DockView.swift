@@ -164,6 +164,11 @@ private struct DockIcon: View {
             .overlay(alignment: .topTrailing) {
                 if let badge = model.badges[item.id] { BadgeView(text: badge, iconSize: size) }
             }
+            .overlay(alignment: .bottom) {
+                if let fraction = model.folderProgress.fractions[item.id] {
+                    ProgressBarView(fraction: fraction, iconSize: size)
+                }
+            }
             .overlay {
                 if let number { NumberView(number: number, iconSize: size) }
             }
@@ -301,6 +306,9 @@ private struct DockIcon: View {
         if item.kind == .app, !item.isPinned, !item.isRunning { parts.append("recent") }
         if isBouncing { parts.append("launching") }
         if let badge = model.badges[item.id] { parts.append("badge \(badge)") }
+        if let fraction = model.folderProgress.fractions[item.id] {
+            parts.append("downloading, \(Int((fraction * 100).rounded())) percent")
+        }
         if item.kind == .trash, model.trashIsFull { parts.append("full") }
         return parts.joined(separator: ", ")
     }
@@ -616,6 +624,24 @@ private struct BadgeView: View {
             .background(Capsule().fill(.red))
             .fixedSize()
             .offset(x: height * 0.2, y: -height * 0.12)
+    }
+}
+
+/// The bar the macOS Dock draws across an icon while something downloads into it.
+private struct ProgressBarView: View {
+    let fraction: Double
+    let iconSize: CGFloat
+
+    var body: some View {
+        let width = iconSize * 0.76
+        let height = max(iconSize * 0.1, 4)
+        Capsule()
+            .fill(.black.opacity(0.55))
+            .overlay(alignment: .leading) {
+                Capsule().fill(.white).frame(width: max(width * fraction, height))
+            }
+            .frame(width: width, height: height)
+            .offset(y: -iconSize * 0.12)
     }
 }
 
