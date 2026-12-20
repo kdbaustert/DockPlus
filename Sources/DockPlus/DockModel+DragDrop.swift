@@ -308,12 +308,14 @@ extension DockModel {
             }
             return true
         }
+        // The key as the files are let go; loading them takes a moment.
+        let copying = NSEvent.modifierFlags.contains(.option)
         Task {
             var urls: [URL] = []
             for provider in files {
                 if let url = await loadURL(provider) { urls.append(url) }
             }
-            drop(urls, onto: target)
+            drop(urls, onto: target, copying: copying)
         }
         return true
     }
@@ -344,14 +346,51 @@ extension DockModel {
                 }
             }
             guard !failed.isEmpty else { return }
-            await MainActor.run { Self.explainEjectFailed(failed) }
+            await MainActor.run { Self.explainFailed("eject", failed) }
         }
     }
 
-    private static func explainEjectFailed(_ failed: [(URL, Error)]) {
+    /// Off the main thread, as an eject is: a big file copied from another disk takes a while.
+    private func add(_ files: [URL], to folder: URL, copying: Bool) {
+        guard !files.isEmpty else { return }
+        Task.detached {
+            let failed = Self.transfer(files, to: folder, copying: copying)
+            guard !failed.isEmpty else { return }
+            await MainActor.run { Self.explainFailed(copying ? "copy" : "move", failed) }
+        }
+    }
+
+    /// Moves the files into the folder, or copies them when asked to or when they are on another
+    /// disk, as Finder does. Returns the ones that failed: a name already taken in the folder is a
+    /// failure, never a replacement.
+    nonisolated static func transfer(_ files: [URL], to folder: URL, copying: Bool) -> [(URL, Error)] {
+        var failed: [(URL, Error)] = []
+        for file in files {
+            let destination = folder.appendingPathComponent(file.lastPathComponent)
+            do {
+                if try copying || !isOnSameVolume(file, folder) {
+                    try FileManager.default.copyItem(at: file, to: destination)
+                } else if key(file.deletingLastPathComponent()) != key(folder) {
+                    try FileManager.default.moveItem(at: file, to: destination)
+                }
+            } catch {
+                failed.append((file, error))
+            }
+        }
+        return failed
+    }
+
+    private nonisolated static func isOnSameVolume(_ file: URL, _ folder: URL) throws -> Bool {
+        let volumes = try [file, folder.resolvingSymlinksInPath()].map {
+            try $0.resourceValues(forKeys: [.volumeIdentifierKey]).volumeIdentifier
+        }
+        return volumes[0]?.isEqual(volumes[1]) == true
+    }
+
+    private static func explainFailed(_ action: String, _ failed: [(URL, Error)]) {
         let names = failed.map { "“\(FileManager.default.displayName(atPath: $0.0.path))”" }
         let alert = NSAlert()
-        alert.messageText = "DockPlus couldn't eject \(names.formatted())"
+        alert.messageText = "DockPlus couldn't \(action) \(names.formatted())"
         var seen = Set<String>()
         alert.informativeText = failed.map { $0.1.localizedDescription }
             .filter { seen.insert($0).inserted }
@@ -375,7 +414,7 @@ extension DockModel {
         return values?.isDirectory == true && values?.isPackage != true
     }
 
-    private func drop(_ urls: [URL], onto target: DockItem?) {
+    private func drop(_ urls: [URL], onto target: DockItem?, copying: Bool) {
         guard !urls.isEmpty else { return }
         if target?.kind == .trash {
             // A disk dropped on the Trash is ejected, as in the macOS Dock; recycling one only fails.
@@ -399,6 +438,9 @@ extension DockModel {
         let folders = urls.filter(Self.isPlainFolder)
         if target == nil || target?.kind == .folder, !folders.isEmpty {
             settings.stacks += folders.map(\.path).filter { !settings.stacks.contains($0) }
+        }
+        if let target, target.kind == .folder, let folder = target.url {
+            add(urls.filter { !folders.contains($0) }, to: folder, copying: copying)
         }
     }
 }

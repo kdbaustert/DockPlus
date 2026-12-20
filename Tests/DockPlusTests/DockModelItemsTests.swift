@@ -283,6 +283,52 @@ final class DockModelItemsTests: XCTestCase {
         XCTAssertFalse(DockModel.isPlainFolder(root.appendingPathComponent("missing")))
     }
 
+    // MARK: - files dropped on a stack
+
+    /// A folder to drop on, and one file beside it to drop.
+    private func dropFixture() throws -> (folder: URL, file: URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent("Stack")
+        let file = root.appendingPathComponent("note.txt")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "dropped".write(to: file, atomically: true, encoding: .utf8)
+        return (folder, file)
+    }
+
+    func testFileDroppedOnAStackMovesIntoItsFolder() throws {
+        let (folder, file) = try dropFixture()
+        XCTAssertTrue(DockModel.transfer([file], to: folder, copying: false).isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("note.txt"), encoding: .utf8), "dropped")
+    }
+
+    func testCopyingLeavesTheDroppedFileWhereItWas() throws {
+        let (folder, file) = try dropFixture()
+        XCTAssertTrue(DockModel.transfer([file], to: folder, copying: true).isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("note.txt").path))
+    }
+
+    func testDroppedFileNeverReplacesOneOfTheSameName() throws {
+        let (folder, file) = try dropFixture()
+        let existing = folder.appendingPathComponent("note.txt")
+        try "kept".write(to: existing, atomically: true, encoding: .utf8)
+        for copying in [false, true] {
+            XCTAssertEqual(DockModel.transfer([file], to: folder, copying: copying).map(\.0), [file])
+        }
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "kept")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// Dragged out of the stack's own folder and back onto it, there is nothing to move or report.
+    func testFileAlreadyInTheFolderStaysWithoutAnError() throws {
+        let (folder, file) = try dropFixture()
+        XCTAssertTrue(DockModel.transfer([file], to: file.deletingLastPathComponent(), copying: false).isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+    }
+
     // MARK: - queued minimized sweeps
 
     /// A sweep skipped because one was running is not lost: it runs when that one finishes.

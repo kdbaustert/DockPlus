@@ -279,7 +279,7 @@ private struct DockIcon: View {
                     .interpolation(.high)
                     .frame(width: size, height: size)
             }
-            .onDrop(of: DockModel.dropTypes, isTargeted: $isTargeted) { model.handleDrop($0, onto: item) }
+            .onDrop(of: DockModel.dropTypes, delegate: IconDrop(item: item, model: model, isTargeted: $isTargeted))
             // One element per icon, read by its name: the hover label and the badge are drawn
             // children, and would otherwise be read out as separate items.
             .accessibilityElement(children: .ignore)
@@ -658,6 +658,30 @@ struct DockMenuFooter: View {
         Divider()
         Button("DockPlus Settings…") { SettingsWindow.show() }
         Button("Quit DockPlus") { NSApp.terminate(nil) }
+    }
+}
+
+/// A drop on an icon. A delegate only so a stack can ask for a move: the plain modifier always asks
+/// for a copy, which shows the plus badge and would let a file be moved out of an app that only
+/// offers copies, such as Photos.
+private struct IconDrop: DropDelegate {
+    let item: DockItem
+    let model: DockModel
+    @Binding var isTargeted: Bool
+
+    func dropEntered(info: DropInfo) { isTargeted = true }
+    func dropExited(info: DropInfo) { isTargeted = false }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard item.kind == .folder, info.hasItemsConforming(to: [.fileURL]),
+            !NSEvent.modifierFlags.contains(.option)
+        else { return DropProposal(operation: .copy) }
+        return DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        isTargeted = false
+        return model.handleDrop(info.itemProviders(for: DockModel.dropTypes), onto: item)
     }
 }
 
