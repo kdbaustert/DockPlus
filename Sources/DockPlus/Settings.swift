@@ -189,6 +189,10 @@ final class DockSettings {
     }
     /// Pinned app paths in dock order. Finder is not in here: like the real Dock, it is always first.
     var pinnedApps: [String] { didSet { store.set(pinnedApps, forKey: "pinnedApps") } }
+    var profiles: [DockProfile] { didSet { store.set(try? JSONEncoder().encode(profiles), forKey: "profiles") } }
+    /// The name of the profile the dock is showing. Empty with no profiles. Synced, because the
+    /// pinned apps it describes are.
+    var activeProfile: String { didSet { store.set(activeProfile, forKey: "activeProfile") } }
     /// Folder paths shown as stacks beside the Trash.
     var stacks: [String] { didSet { store.set(stacks, forKey: "stacks") } }
     /// Each stack's sort, by its path in `stacks`; a stack missing here sorts by Date Added. Beside
@@ -272,6 +276,9 @@ final class DockSettings {
         "systemDockBouncesForAttention": false,
         "stackSorts": [String: String](),
         "stackDisplays": [String: String](),
+        // Stored as JSON data; a plain empty list reads back as no profiles.
+        "profiles": [String](),
+        "activeProfile": "",
         "showsRecentApps": false,
         "recentApps": [String](),
     ]
@@ -409,6 +416,9 @@ final class DockSettings {
         let recents = showsRecents ? store.stringArray(forKey: "recentApps") ?? [] : []
         if recents.isEmpty { store.set(recents, forKey: "recentApps") }
         recentApps = recents
+        profiles = store.data(forKey: "profiles")
+            .flatMap { try? JSONDecoder().decode([DockProfile].self, from: $0) } ?? []
+        activeProfile = store.string(forKey: "activeProfile") ?? ""
         stackSorts = store.dictionary(forKey: "stackSorts") as? [String: String] ?? [:]
         stackDisplays = store.dictionary(forKey: "stackDisplays") as? [String: String] ?? [:]
 

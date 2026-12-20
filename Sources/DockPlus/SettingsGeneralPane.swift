@@ -62,6 +62,7 @@ struct GeneralPane: View {
                     }
                 }
             }
+            ProfilesSection(settings: settings)
             SettingsSection(
                 title: "macOS Dock",
                 anchor: SettingsAnchor.macOSDock,

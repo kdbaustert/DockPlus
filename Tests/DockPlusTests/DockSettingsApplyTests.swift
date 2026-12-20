@@ -83,6 +83,10 @@ final class DockSettingsApplyTests: XCTestCase {
             ("pinnedApps", { $0.pinnedApps = ["/Applications/Mail.app", "/Applications/Notes.app"] }),
             ("stacks", { $0.stacks = ["/Users/me/Documents"] }),
             ("stackSorts", { $0.stackSorts = ["/Users/me/Documents": "name"] }),
+            ("profiles", {
+                $0.profiles = [DockProfile(name: "Work", pinnedApps: ["/a.app"], stacks: [], widgets: ["clock"])]
+            }),
+            ("activeProfile", { $0.activeProfile = "Work" }),
             ("stackDisplays", { $0.stackDisplays = ["/Users/me/Documents": "grid"] }),
             ("hiddenApps", { $0.hiddenApps = ["/Applications/Helper.app"] }),
             ("showsRecentApps", { $0.showsRecentApps.toggle() }),

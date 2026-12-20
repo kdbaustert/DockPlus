@@ -61,6 +61,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 /// Section anchors, so the search index and the sections themselves agree on one spelling.
 enum SettingsAnchor {
     static let startup = "general.startup"
+    static let profiles = "general.profiles"
     static let macOSDock = "general.macOSDock"
     static let autoHide = "interactions.autoHide"
     static let display = "general.display"
@@ -111,6 +112,8 @@ private enum SettingsIndex {
              ["menu bar", "status item", "hide icon", "tray"]),
         item("startAtLogin", .general, SettingsAnchor.startup, "Startup", "Start at login",
              ["login", "launch", "boot", "autostart", "startup"]),
+        item("profiles", .general, SettingsAnchor.profiles, "Profiles", "Profiles",
+             ["work", "personal", "set", "switch", "layout", "preset"]),
         item("hideSystemDock", .general, SettingsAnchor.macOSDock, "macOS Dock", "Hide the macOS Dock",
              ["system dock", "apple dock", "restore", "replace"]),
         item("systemDockBounce", .general, SettingsAnchor.macOSDock, "macOS Dock", "Let apps bounce for attention",

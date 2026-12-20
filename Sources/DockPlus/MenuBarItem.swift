@@ -35,6 +35,15 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if !settings.profiles.isEmpty {
+            menu.addItem(.sectionHeader(title: "Profile"))
+            for profile in settings.profiles {
+                let item = ClosureMenuItem(profile.name) { [settings] in settings.switchProfile(to: profile.name) }
+                item.state = profile.name == settings.activeProfile ? .on : .off
+                menu.addItem(item)
+            }
+            menu.addItem(.separator())
+        }
         menu.addItem(ClosureMenuItem("DockPlus Settings…") { SettingsWindow.show() })
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem("Quit DockPlus") { NSApp.terminate(nil) })

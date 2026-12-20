@@ -64,6 +64,8 @@ struct PortableSettings: Codable, Equatable {
     var hiddenApps: [String]?
     /// The switch only. The list it shows stays on each Mac; see `DockSettings.recentApps`.
     var showsRecentApps: Bool?
+    var profiles: [DockProfile]?
+    var activeProfile: String?
 
     /// Whether the file carried none of the settings this build knows.
     var isEmpty: Bool { self == PortableSettings() }
@@ -168,7 +170,8 @@ extension DockSettings {
             barCornerRadius: barCornerRadius, barOpacity: barOpacity, iconShadows: iconShadows,
             showsRunningDots: showsRunningTiles, runningDotColor: runningDotColor,
             showsMenuBarIcon: showsMenuBarIcon, pinnedApps: pinnedApps, stacks: stacks, stackSorts: stackSorts,
-            stackDisplays: stackDisplays, hiddenApps: hiddenApps, showsRecentApps: showsRecentApps
+            stackDisplays: stackDisplays, hiddenApps: hiddenApps, showsRecentApps: showsRecentApps,
+            profiles: profiles, activeProfile: activeProfile
         )
     }
 
@@ -233,6 +236,8 @@ extension DockSettings {
         if let v = p.stackDisplays, v != stackDisplays { stackDisplays = v }
         if let v = p.hiddenApps, v != hiddenApps { hiddenApps = v }
         if let v = p.showsRecentApps, v != showsRecentApps { showsRecentApps = v }
+        if let v = p.profiles, v != profiles { profiles = v }
+        if let v = p.activeProfile, v != activeProfile { activeProfile = v }
     }
 }
 
