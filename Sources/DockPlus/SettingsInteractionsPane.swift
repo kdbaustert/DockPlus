@@ -91,6 +91,18 @@ struct InteractionsPane: View {
                     subtitle: "Steps through a running app's windows on the current Desktop. Needs Accessibility permission.",
                     isOn: $settings.scrollSwitchesWindows)
             }
+            SettingsSection(title: "Keyboard", anchor: SettingsAnchor.keyboard) {
+                SettingsRow(
+                    title: "Show the dock with a shortcut",
+                    subtitle: "Then press 1 to 9 to open a pinned app, or Esc to cancel. The numbers go away after five seconds."
+                ) {
+                    Picker("", selection: $settings.dockShortcut) {
+                        ForEach(DockShortcut.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 110)
+                }
+            }
             SettingsSection(
                 title: "Window previews", anchor: SettingsAnchor.previews,
                 footer: "Previews need Screen Recording permission the first time; DockPlus asks when a preview would first appear."

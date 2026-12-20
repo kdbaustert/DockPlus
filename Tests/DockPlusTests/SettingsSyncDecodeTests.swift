@@ -40,6 +40,8 @@ final class SettingsSyncDecodeTests: XCTestCase {
     func testValuesBeyondThisBuildAreHeld() throws {
         let unknownEdge = try PortableSettings.decoded(from: Data(#"{"edge":"top"}"#.utf8))
         XCTAssertTrue(unknownEdge.isBeyondThisBuild)
+        let unknownShortcut = try PortableSettings.decoded(from: Data(#"{"dockShortcut":"f5"}"#.utf8))
+        XCTAssertTrue(unknownShortcut.isBeyondThisBuild)
         let wide = try PortableSettings.decoded(from: Data(#"{"iconSize":1e9}"#.utf8))
         XCTAssertTrue(wide.isBeyondThisBuild)
         let fine = try PortableSettings.decoded(from: Data(#"{"edge":"left","iconSize":48}"#.utf8))

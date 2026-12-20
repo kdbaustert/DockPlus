@@ -281,6 +281,21 @@ final class DockController {
         if step != 0 { model.stepThroughWindows(of: item, by: step) }
     }
 
+    /// Slides the dock out with its pinned apps numbered, and holds it there until `hideNumbers`.
+    /// False when this dock can't be seen just now.
+    func showNumbers() -> Bool {
+        guard isOnActiveSpace, !hiddenForMissionControl, !isPaused else { return false }
+        state.showsNumbers = true
+        if state.isHidden { setHidden(false) }
+        return true
+    }
+
+    func hideNumbers() {
+        state.showsNumbers = false
+        // Like the grid, the numbers hold the dock up without ticks; see `grid.onClose` in `init`.
+        if timer == nil, !isPaused { setPolling(fast: false) }
+    }
+
     private func layoutPanel() {
         guard let screen = self.screen else { return }
         let metrics = model.metrics
@@ -589,7 +604,8 @@ final class DockController {
             } else {
                 edgeHeldAt = nil
             }
-        } else if overBar || openMenus > 0 || previews.keepsDockShown || grid.isShown || model.drag != nil {
+        } else if overBar || openMenus > 0 || previews.keepsDockShown || grid.isShown || model.drag != nil
+            || state.showsNumbers {
             leftBarAt = nil
         } else if let left = leftBarAt {
             guard Date().timeIntervalSince(left) > settings.hideDelay else { return }

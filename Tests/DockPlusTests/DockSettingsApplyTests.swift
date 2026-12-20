@@ -47,6 +47,7 @@ final class DockSettingsApplyTests: XCTestCase {
             ("bouncesOnLaunch", { $0.bouncesOnLaunch.toggle() }),
             ("clickHidesFrontmostApp", { $0.clickHidesFrontmostApp.toggle() }),
             ("scrollSwitchesWindows", { $0.scrollSwitchesWindows.toggle() }),
+            ("dockShortcut", { $0.dockShortcut = .optionSpace }),
             ("autoHides", { $0.autoHides.toggle() }),
             ("autoHidesOnlyWhenOverlapped", { $0.autoHidesOnlyWhenOverlapped.toggle() }),
             ("revealSensitivity", { $0.revealSensitivity = 12 }),

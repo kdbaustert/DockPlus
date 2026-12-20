@@ -25,6 +25,8 @@ sight.
   they do in the macOS Dock.
 - **Mouse shortcuts.** Middle-click a running app to open a new window. Optionally, scroll over its
   icon to step through its windows on the current Desktop.
+- **Keyboard shortcut.** Optionally, one shortcut shows the dock from any app with its pinned apps
+  numbered, and 1 to 9 opens one.
 - **Window previews.** Rest the pointer on a running app to see its windows, then click one to go
   to it, even on another Desktop or display.
 - **Minimized windows** sit beside the Trash as their own snapshot tiles, as in the macOS Dock.

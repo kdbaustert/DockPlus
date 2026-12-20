@@ -81,6 +81,8 @@ final class DockSettings {
     var clickHidesFrontmostApp: Bool {
         didSet { store.set(clickHidesFrontmostApp, forKey: "clickHidesFrontmostApp") }
     }
+    /// Shows the dock from the keyboard, its pinned apps numbered.
+    var dockShortcut: DockShortcut { didSet { store.set(dockShortcut.rawValue, forKey: "dockShortcut") } }
     /// Scrolling over a running app's icon steps through its windows.
     var scrollSwitchesWindows: Bool {
         didSet { store.set(scrollSwitchesWindows, forKey: "scrollSwitchesWindows") }
@@ -229,6 +231,7 @@ final class DockSettings {
         "bouncesOnLaunch": true,
         "clickHidesFrontmostApp": false,
         "scrollSwitchesWindows": false,
+        "dockShortcut": DockShortcut.off.rawValue,
         "autoHides": false,
         "autoHidesOnlyWhenOverlapped": false,
         "revealSensitivity": 3.0,
@@ -356,6 +359,7 @@ final class DockSettings {
         bouncesOnLaunch = store.bool(forKey: "bouncesOnLaunch")
         clickHidesFrontmostApp = store.bool(forKey: "clickHidesFrontmostApp")
         scrollSwitchesWindows = store.bool(forKey: "scrollSwitchesWindows")
+        dockShortcut = DockShortcut(rawValue: store.string(forKey: "dockShortcut") ?? "") ?? .off
         autoHides = store.bool(forKey: "autoHides")
         autoHidesOnlyWhenOverlapped = store.bool(forKey: "autoHidesOnlyWhenOverlapped")
         revealSensitivity = Self.ranged(store, "revealSensitivity", Self.revealSensitivityRange)

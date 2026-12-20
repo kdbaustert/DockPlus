@@ -39,6 +39,7 @@ struct DockView: View {
                 .onDrop(of: DockModel.dropTypes, isTargeted: nil) { model.handleDrop($0, onto: nil) }
                 .padding(edge.alongStart, layout.start)
 
+            let numbers = state.showsNumbers ? DockModel.numberedItems(model.items) : [:]
             row {
                 ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
                     let size = index < layout.sizes.count ? layout.sizes[index] : metrics.iconSize
@@ -72,7 +73,7 @@ struct DockView: View {
                             DockIcon(
                                 item: item, size: size, isHovered: index == hovered, edge: edge,
                                 isDockHidden: state.isHidden, bounceHeight: metrics.iconSize * 0.5,
-                                model: model)
+                                number: numbers[item.id], model: model)
                         }
                     }
                     // The carried icon's slot is its gap: there, holding the space, but empty.
@@ -97,6 +98,8 @@ private struct DockIcon: View {
     /// Half the fitted resting icon size, the same size the hidden offset is measured from: the
     /// unfitted setting bounced a crowded, shrunken bar's icons out over the screen edge.
     let bounceHeight: CGFloat
+    /// The key that opens this app, while the numbers show.
+    let number: Int?
     let model: DockModel
     @State private var isTargeted = false
     /// When this icon's bounce began. The model's launch is shared by every display's dock, which
@@ -160,6 +163,9 @@ private struct DockIcon: View {
             .frame(width: size, height: size)
             .overlay(alignment: .topTrailing) {
                 if let badge = model.badges[item.id] { BadgeView(text: badge, iconSize: size) }
+            }
+            .overlay {
+                if let number { NumberView(number: number, iconSize: size) }
             }
             // Bounces away from the screen edge while the app launches. Before the highlight and
             // label: an offset moves what is drawn, not the frame, so those stay put and only the
@@ -316,6 +322,19 @@ private struct DockIcon: View {
         case .left: text.frame(width: 0, alignment: .leading).offset(x: 10)
         case .right: text.frame(width: 0, alignment: .trailing).offset(x: -10)
         }
+    }
+}
+
+private struct NumberView: View {
+    let number: Int
+    let iconSize: CGFloat
+
+    var body: some View {
+        Text("\(number)")
+            .font(.system(size: iconSize * 0.4, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: iconSize * 0.6, height: iconSize * 0.6)
+            .background(.black.opacity(0.65), in: .circle)
     }
 }
 

@@ -14,6 +14,8 @@ final class PanelState {
     var isOverBar = false
     var stripLength: CGFloat = 0
     var isHidden = false
+    /// The pinned apps show the numbers that open them; see `KeyboardLauncher`.
+    var showsNumbers = false
     /// Scales the magnification growth, 0...1. Stays 1 except while "magnify as the pointer
     /// approaches" is easing the bar up before the pointer has reached it.
     var gain: CGFloat = 1

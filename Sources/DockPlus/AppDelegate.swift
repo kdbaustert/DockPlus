@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controllers: [DockController] = []
     private var menuBarItem: MenuBarItem?
     private var settingsSync: SettingsSync?
+    private var keyboardLauncher: KeyboardLauncher?
     private var watchdog: Timer?
     private var pendingRebuild: DispatchWorkItem?
     /// Which displays' docks were slid away at the last rebuild, by UUID; see `slidAwayDisplays(after:)`.
@@ -41,13 +42,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // From the dock on the pointer's display, which is the one clicked; the first dock for a
         // VoiceOver press with the pointer elsewhere. One grid at a time across every dock.
         model.showStackGrid = { [weak self] item in
-            guard let controllers = self?.controllers,
-                  let target = controllers.first(where: { $0.ownsPointer }) ?? controllers.first
-            else { return false }
+            guard let self, let target = dockAtPointer else { return false }
             for controller in controllers where controller !== target { controller.closeStackGrid() }
             target.toggleStackGrid(item)
             return true
         }
+        keyboardLauncher = KeyboardLauncher(model: model, settings: settings) { [weak self] in self?.dockAtPointer }
         // Both what decides which screens get a dock: the setting, and the screens themselves.
         observeContinuously(ownedBy: self) { [settings] in
             _ = (settings.displayMode, settings.specificDisplay)
@@ -80,6 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.startWatchdog()
         }
         observeSleep()
+    }
+
+    private var dockAtPointer: DockController? {
+        controllers.first { $0.ownsPointer } ?? controllers.first
     }
 
     /// The Dock's preferences are not DockPlus's to keep. Something else rewrote them within an hour
@@ -190,6 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mode = settings.displayMode
         slidAwayDisplays = Self.slidAwayDisplays(
             after: controllers.map { ($0.displayUUID, $0.isSlidAway) }, remembered: slidAwayDisplays, mode: mode)
+        keyboardLauncher?.dismiss()
         for controller in controllers { controller.tearDown() }
         let screens = NSScreen.screens
         guard let first = screens.first else {

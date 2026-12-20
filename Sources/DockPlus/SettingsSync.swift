@@ -22,6 +22,7 @@ struct PortableSettings: Codable, Equatable {
     var bouncesOnLaunch: Bool?
     var clickHidesFrontmostApp: Bool?
     var scrollSwitchesWindows: Bool?
+    var dockShortcut: String?
     var autoHides: Bool?
     var autoHidesOnlyWhenOverlapped: Bool?
     var revealSensitivity: Double?
@@ -87,12 +88,13 @@ struct PortableSettings: Codable, Equatable {
         return !context.codingPath.isEmpty
     }
 
-    /// Whether the file holds a value this build cannot represent: an edge it has no case for, or a
+    /// Whether the file holds a value this build cannot represent: an edge or shortcut it has no case for, or a
     /// number outside its sliders' ranges. `apply` ignores the first and clamps the second, so the
     /// Mac would then differ from the file and write its degraded copy over the newer Mac's. Only a
     /// newer DockPlus produces either, so it is held like a type change; see `isFromNewerDockPlus`.
     var isBeyondThisBuild: Bool {
         if let edge, DockEdge(rawValue: edge) == nil { return true }
+        if let dockShortcut, DockShortcut(rawValue: dockShortcut) == nil { return true }
         return clamped() != self
     }
 
@@ -148,7 +150,7 @@ extension DockSettings {
             magnifyOnApproach: magnifyOnApproach, smoothHover: smoothHover,
             hoverIntensity: hoverIntensity, bouncesOnLaunch: bouncesOnLaunch,
             clickHidesFrontmostApp: clickHidesFrontmostApp,
-            scrollSwitchesWindows: scrollSwitchesWindows,
+            scrollSwitchesWindows: scrollSwitchesWindows, dockShortcut: dockShortcut.rawValue,
             autoHides: autoHides,
             autoHidesOnlyWhenOverlapped: autoHidesOnlyWhenOverlapped,
             revealSensitivity: revealSensitivity, revealDelay: revealDelay, hideDelay: hideDelay,
@@ -192,6 +194,7 @@ extension DockSettings {
         if let v = p.bouncesOnLaunch, v != bouncesOnLaunch { bouncesOnLaunch = v }
         if let v = p.clickHidesFrontmostApp, v != clickHidesFrontmostApp { clickHidesFrontmostApp = v }
         if let v = p.scrollSwitchesWindows, v != scrollSwitchesWindows { scrollSwitchesWindows = v }
+        if let v = p.dockShortcut.flatMap(DockShortcut.init(rawValue:)), v != dockShortcut { dockShortcut = v }
         if let v = p.autoHides, v != autoHides { autoHides = v }
         if let v = p.autoHidesOnlyWhenOverlapped, v != autoHidesOnlyWhenOverlapped { autoHidesOnlyWhenOverlapped = v }
         if let v = p.revealSensitivity, v != revealSensitivity { revealSensitivity = v }

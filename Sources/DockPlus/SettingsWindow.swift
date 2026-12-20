@@ -78,6 +78,7 @@ enum SettingsAnchor {
     static let magnification = "interactions.magnification"
     static let launching = "interactions.launching"
     static let clicking = "interactions.clicking"
+    static let keyboard = "interactions.keyboard"
     static let previews = "interactions.previews"
     static let pinned = "applications.pinned"
     static let hidden = "applications.hidden"
@@ -178,6 +179,8 @@ private enum SettingsIndex {
              ["click", "hide", "frontmost", "toggle", "command", "option", "modifier", "middle", "new window"]),
         item("scrollSwitchesWindows", .interactions, SettingsAnchor.clicking, "Clicking", "Scroll over an icon to switch windows",
              ["scroll", "wheel", "trackpad", "windows", "cycle", "switch"]),
+        item("dockShortcut", .interactions, SettingsAnchor.keyboard, "Keyboard", "Show the dock with a shortcut",
+             ["keyboard", "shortcut", "hotkey", "hot key", "number", "launch"]),
         item("previews", .interactions, SettingsAnchor.previews, "Window previews", "Show window previews on hover",
              ["preview", "thumbnail", "windows", "hover", "peek"]),
         item("previewDelay", .interactions, SettingsAnchor.previews, "Window previews", "Preview delay",
