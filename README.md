@@ -28,7 +28,8 @@ sight.
 - **Keyboard shortcut.** Optionally, one shortcut shows the dock from any app with its pinned apps
   numbered, and 1 to 9 opens one.
 - **Window previews.** Rest the pointer on a running app to see its windows, then click one to go
-  to it, even on another Desktop or display.
+  to it, even on another Desktop or display. Buttons on each preview close, minimize or snap the
+  window to the left half, the right half or the whole screen.
 - **Minimized windows** sit beside the Trash as their own snapshot tiles, as in the macOS Dock.
 - **Widgets:** now playing (Spotify and Music, with playback controls), weather, a clock, your
   next calendar event today, with a Join button for Zoom, Meet and Teams calls, battery charge on Macs that have a battery, keep awake, which

@@ -175,6 +175,10 @@ final class PreviewController {
                     WindowActions.toggleFullScreen(id, pid: pid)
                     self?.hide()
                 },
+                snap: { [weak self] thumb, snap in
+                    WindowActions.snap(thumb, pid: pid, to: snap)
+                    self?.hide()
+                },
                 openNewWindow: { [weak self] in
                     WindowActions.openNewWindow(pid: pid)
                     self?.hide()
@@ -271,6 +275,7 @@ private struct PreviewActions {
     let close: (CGWindowID) -> Void
     let minimize: (CGWindowID) -> Void
     let toggleFullScreen: (CGWindowID) -> Void
+    let snap: (WindowThumb, WindowSnap) -> Void
     let openNewWindow: () -> Void
     let quit: () -> Void
 }
@@ -392,7 +397,7 @@ private struct PreviewStrip: View {
 
     private func toolbar(for thumb: WindowThumb, isActive: Bool) -> some View {
         HStack(spacing: 15) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 WindowButton(symbol: "power", tint: Color(red: 0.89, green: 0.29, blue: 0.47), label: "Quit \(appName)", action: actions.quit)
                 WindowButton(symbol: "xmark", tint: Color(red: 0.93, green: 0.33, blue: 0.29), label: "Close \(thumb.title)") {
                     actions.close(thumb.id)
@@ -408,6 +413,9 @@ private struct PreviewStrip: View {
                 ) {
                     actions.toggleFullScreen(thumb.id)
                 }
+                snapButton(.leftHalf, symbol: "rectangle.lefthalf.filled", label: "Left Half", for: thumb)
+                snapButton(.rightHalf, symbol: "rectangle.righthalf.filled", label: "Right Half", for: thumb)
+                snapButton(.fill, symbol: "rectangle.fill", label: "Fill Screen", for: thumb)
                 WindowButton(symbol: "plus", tint: Color(red: 0.53, green: 0.67, blue: 0.97), label: "New \(appName) Window", action: actions.openNewWindow)
             }
             .saturation(isActive ? 1 : 0)
@@ -423,6 +431,13 @@ private struct PreviewStrip: View {
                 .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 .glassEffect(.clear, in: .capsule)
         }
+    }
+
+    private func snapButton(_ snap: WindowSnap, symbol: String, label: String, for thumb: WindowThumb) -> some View {
+        WindowButton(symbol: symbol, tint: Color(red: 0.36, green: 0.75, blue: 0.76), label: "\(label) \(thumb.title)") {
+            actions.snap(thumb, snap)
+        }
+        .disabled(!thumb.isReachable)
     }
 }
 

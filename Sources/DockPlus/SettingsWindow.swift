@@ -189,7 +189,7 @@ private enum SettingsIndex {
         item("previewDelay", .interactions, SettingsAnchor.previews, "Window previews", "Preview delay",
              ["preview", "delay", "hover", "wait"]),
         item("previewControls", .interactions, SettingsAnchor.previews, "Window previews", "Window controls",
-             ["preview", "close", "controls", "title", "buttons"]),
+             ["preview", "close", "controls", "title", "buttons", "snap", "half"]),
         item("pinned", .applications, SettingsAnchor.pinned, "Pinned apps", "Pinned apps",
              ["pin", "keep in dock", "remove", "apps", "applications"]),
         item("hiddenApps", .applications, SettingsAnchor.hidden, "Hidden apps", "Hidden apps",

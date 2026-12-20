@@ -18,6 +18,20 @@ struct WindowThumb: Identifiable, @unchecked Sendable {
     let isReachable: Bool
 }
 
+/// Where a preview's snap buttons put a window on its display.
+enum WindowSnap {
+    case leftHalf, rightHalf, fill
+
+    func frame(in visible: CGRect) -> CGRect {
+        let halves = visible.divided(atDistance: (visible.width / 2).rounded(.down), from: .minXEdge)
+        return switch self {
+        case .leftHalf: halves.slice
+        case .rightHalf: halves.remainder
+        case .fill: visible
+        }
+    }
+}
+
 /// One-shot thumbnails of an app's windows — ScreenCaptureKit screenshots, never a stream. ScreenCaptureKit rather than Accessibility decides
 /// which windows exist: AX returns an empty list for Chromium and Electron apps (measured there).
 enum WindowCapture {
@@ -626,6 +640,44 @@ enum WindowActions {
     static func minimize(_ windowID: CGWindowID, pid: pid_t) {
         guard let window = elementForControls(windowID, pid: pid) else { return }
         AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+    }
+
+    /// Moves and sizes the window to its part of the display it is on, then brings it forward. A
+    /// window in full screen is left alone: it has no place on the Desktop to move to.
+    static func snap(_ thumb: WindowThumb, pid: pid_t, to snap: WindowSnap) {
+        guard let window = elementForControls(thumb.id, pid: pid), !isFullScreen(window),
+              let visible = visibleFrame(around: thumb.frame)
+        else { return }
+        var target = snap.frame(in: visible)
+        guard let position = AXValueCreate(.cgPoint, &target.origin), let size = AXValueCreate(.cgSize, &target.size)
+        else { return }
+        // The size twice: macOS cuts it to what fits from where the window stands, which before the
+        // move can be less than the target.
+        AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, size)
+        AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, position)
+        AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, size)
+        raise(thumb.id, pid: pid)
+    }
+
+    /// The part of a display clear of the menu bar, for the display holding most of `frame`. Both in
+    /// window-server coordinates, which Accessibility shares.
+    private static func visibleFrame(around frame: CGRect) -> CGRect? {
+        guard let primary = NSScreen.screens.first else { return nil }
+        func shared(_ visible: CGRect) -> CGFloat {
+            let overlap = visible.intersection(frame)
+            return overlap.width * overlap.height
+        }
+        return NSScreen.screens.map { screen in
+            let visible = screen.visibleFrame
+            return CGRect(
+                x: visible.minX, y: primary.frame.maxY - visible.maxY, width: visible.width, height: visible.height)
+        }.max { shared($0) < shared($1) }
+    }
+
+    private static func isFullScreen(_ window: AXUIElement) -> Bool {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window, "AXFullScreen" as CFString, &value) == .success else { return false }
+        return (value as? Bool) == true
     }
 
     /// Brings the app forward and presses its ⌘N item. An app without one is only brought forward.
