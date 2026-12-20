@@ -35,7 +35,7 @@ sight.
   stops your Mac and its display from sleeping until you turn it off or for a set time, and CPU
   and memory, which show how much of each the whole Mac is using. You can reorder them by
   dragging.
-- **Stacks** for folders such as Downloads, shown as a menu or a grid, each with its own sort order and subfolders you can open, and **spacers** to group icons.
+- **Stacks** for folders such as Downloads, shown as a menu or a grid, each with its own sort order and subfolders you can open, and **spacers** to group icons. In a grid, press Space to preview the file under the pointer.
 - **Download progress.** A stack's icon shows a bar while a file downloads into its folder. This works with apps that report their progress to macOS; Chrome does.
 - **Profiles.** Save sets of pinned apps, stacks and widgets, such as Work and Personal, and switch between them from the menu-bar icon or Settings ▸ General.
 - **Shortcuts actions.** Show the dock, set Keep Awake, set auto-hide or choose the dock's display from the Shortcuts app.

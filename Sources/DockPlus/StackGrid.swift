@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 /// A Grid stack, open over its icon: the folder's entries as large icons, subfolders browsed in
@@ -21,6 +22,9 @@ final class StackGridController {
     private var sort = StackSort.standard
     private var anchor: DockAnchor?
     private var visible: NSRect?
+    private let quickLook = QuickLookPreview()
+    /// What Space previews.
+    private var hoveredEntry: StackEntry?
 
     /// Whether a mouse-down in one of DockPlus's own windows leaves the grid up. The owner answers yes
     /// for a left click on this grid's own stack icon: that click closes the grid itself, and closing
@@ -57,6 +61,8 @@ final class StackGridController {
         itemID = nil
         path = []
         anchor = nil
+        hoveredEntry = nil
+        quickLook.close()
         disarm()
         panel.orderOut(nil)
         // Thirty icons at full size; a closed grid keeps none of them.
@@ -68,6 +74,7 @@ final class StackGridController {
     /// was there on the way in. The panel is re-fitted to it and re-hung from the same anchor.
     private func present() {
         guard let folder = path.last, let anchor else { return }
+        hoveredEntry = nil
         let (entries, isDenied) = StackMenu.read(folder, needsKind: sort == .kind)
         let shown = DockModel.stackContents(entries, sortedBy: sort, limit: DockModel.stackGridLimit)
         let parent = path.count > 1 ? path[path.count - 2] : nil
@@ -77,6 +84,7 @@ final class StackGridController {
             isDenied: isDenied,
             backTitle: parent.map { FileManager.default.displayName(atPath: $0.path) },
             open: { [weak self] entry in self?.open(entry) },
+            hover: { [weak self] entry, isHovered in self?.hover(entry, isHovered) },
             back: { [weak self] in self?.back() },
             openInFinder: { [weak self] in
                 NSWorkspace.shared.open(folder)
@@ -100,6 +108,32 @@ final class StackGridController {
         }
     }
 
+    /// The pointer can be on the next icon before it is reported off the last one.
+    private func hover(_ entry: StackEntry, _ isHovered: Bool) {
+        if isHovered {
+            hoveredEntry = entry
+        } else if hoveredEntry == entry {
+            hoveredEntry = nil
+        }
+    }
+
+    /// Space previews the file under the pointer, and again puts the preview away. Escape closes the
+    /// preview first, then the grid. False for a key the grid has no use for.
+    private func press(_ event: NSEvent) -> Bool {
+        switch Int(event.keyCode) {
+        case kVK_Escape:
+            if quickLook.isShown { quickLook.close() } else { close() }
+        case kVK_Space where quickLook.isShown:
+            if !event.isARepeat { quickLook.close() }
+        case kVK_Space:
+            guard let hoveredEntry, let visible else { return false }
+            if !event.isARepeat { quickLook.show(hoveredEntry.url, within: visible) }
+        default:
+            return false
+        }
+        return true
+    }
+
     private func back() {
         guard path.count > 1 else { return }
         path.removeLast()
@@ -118,20 +152,17 @@ final class StackGridController {
         // DockPlus's own windows, which a global monitor never sees: this dock, another display's, Settings.
         if let local = NSEvent.addLocalMonitorForEvents(matching: clicks, handler: { [weak self] event in
             MainActor.assumeIsolated {
-                guard let self, event.window !== self.panel, !self.keepsOpen(event) else { return }
+                guard let self, event.window !== self.panel, !self.quickLook.owns(event),
+                      !self.keepsOpen(event) else { return }
                 self.close()
             }
             return event
         }) {
             monitors.append(local)
         }
-        // 53 is Escape. Swallowed, so it does not also beep.
+        // Swallowed when used, so it does not also beep.
         if let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
-            let handled = MainActor.assumeIsolated {
-                guard event.keyCode == 53, let self else { return false }
-                self.close()
-                return true
-            }
+            let handled = MainActor.assumeIsolated { self?.press(event) ?? false }
             return handled ? nil : event
         }) {
             monitors.append(keys)
@@ -172,6 +203,7 @@ private struct StackGridView: View {
     /// The folder Back returns to, while browsing below the stack's own.
     let backTitle: String?
     let open: (StackEntry) -> Void
+    let hover: (StackEntry, Bool) -> Void
     let back: () -> Void
     let openInFinder: () -> Void
     let openPrivacySettings: () -> Void
@@ -230,7 +262,7 @@ private struct StackGridView: View {
             Grid(alignment: .top, horizontalSpacing: 4, verticalSpacing: 4) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     GridRow {
-                        ForEach(row) { StackGridItem(cell: $0, open: open) }
+                        ForEach(row) { StackGridItem(cell: $0, open: open, hover: hover) }
                     }
                 }
             }
@@ -241,6 +273,7 @@ private struct StackGridView: View {
 private struct StackGridItem: View {
     let cell: StackGridCell
     let open: (StackEntry) -> Void
+    let hover: (StackEntry, Bool) -> Void
     @State private var isHovered = false
 
     var body: some View {
@@ -266,7 +299,10 @@ private struct StackGridItem: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .onHover {
+            isHovered = $0
+            hover(cell.entry, $0)
+        }
         .accessibilityLabel(cell.entry.name)
         .accessibilityValue(cell.entry.isFolder ? "folder" : "")
     }
