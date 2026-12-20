@@ -23,6 +23,8 @@ sight.
   with the macOS Dock's "Show suggested and recent apps" option.
 - **Badges.** Unread counts from Mail, Messages, Slack and other apps show on their icons, as
   they do in the macOS Dock.
+- **Mouse shortcuts.** Middle-click a running app to open a new window. Optionally, scroll over its
+  icon to step through its windows on the current Desktop.
 - **Window previews.** Rest the pointer on a running app to see its windows, then click one to go
   to it, even on another Desktop or display.
 - **Minimized windows** sit beside the Trash as their own snapshot tiles, as in the macOS Dock.

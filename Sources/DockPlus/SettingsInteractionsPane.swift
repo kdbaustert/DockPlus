@@ -80,12 +80,16 @@ struct InteractionsPane: View {
             }
             SettingsSection(
                 title: "Clicking", anchor: SettingsAnchor.clicking,
-                footer: "Command-click shows an item in Finder. Option-click opens an app and hides all the others."
+                footer: "Command-click shows an item in Finder. Option-click opens an app and hides all the others. Middle-click opens a new window."
             ) {
                 SettingsToggle(
                     title: "Click the frontmost app's icon to hide it",
                     subtitle: "Clicking it again brings it back.",
                     isOn: $settings.clickHidesFrontmostApp)
+                SettingsToggle(
+                    title: "Scroll over an icon to switch windows",
+                    subtitle: "Steps through a running app's windows on the current Desktop. Needs Accessibility permission.",
+                    isOn: $settings.scrollSwitchesWindows)
             }
             SettingsSection(
                 title: "Window previews", anchor: SettingsAnchor.previews,

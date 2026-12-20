@@ -21,6 +21,7 @@ struct PortableSettings: Codable, Equatable {
     var hoverIntensity: Double?
     var bouncesOnLaunch: Bool?
     var clickHidesFrontmostApp: Bool?
+    var scrollSwitchesWindows: Bool?
     var autoHides: Bool?
     var autoHidesOnlyWhenOverlapped: Bool?
     var revealSensitivity: Double?
@@ -146,7 +147,9 @@ extension DockSettings {
             magnifies: magnifies, magnifyAmount: magnifyAmount, magnifyReach: magnifyReach,
             magnifyOnApproach: magnifyOnApproach, smoothHover: smoothHover,
             hoverIntensity: hoverIntensity, bouncesOnLaunch: bouncesOnLaunch,
-            clickHidesFrontmostApp: clickHidesFrontmostApp, autoHides: autoHides,
+            clickHidesFrontmostApp: clickHidesFrontmostApp,
+            scrollSwitchesWindows: scrollSwitchesWindows,
+            autoHides: autoHides,
             autoHidesOnlyWhenOverlapped: autoHidesOnlyWhenOverlapped,
             revealSensitivity: revealSensitivity, revealDelay: revealDelay, hideDelay: hideDelay,
             revealSpeed: revealSpeed, hideSpeed: hideSpeed,
@@ -188,6 +191,7 @@ extension DockSettings {
         if let v = p.hoverIntensity, v != hoverIntensity { hoverIntensity = v }
         if let v = p.bouncesOnLaunch, v != bouncesOnLaunch { bouncesOnLaunch = v }
         if let v = p.clickHidesFrontmostApp, v != clickHidesFrontmostApp { clickHidesFrontmostApp = v }
+        if let v = p.scrollSwitchesWindows, v != scrollSwitchesWindows { scrollSwitchesWindows = v }
         if let v = p.autoHides, v != autoHides { autoHides = v }
         if let v = p.autoHidesOnlyWhenOverlapped, v != autoHidesOnlyWhenOverlapped { autoHidesOnlyWhenOverlapped = v }
         if let v = p.revealSensitivity, v != revealSensitivity { revealSensitivity = v }

@@ -22,7 +22,7 @@ extension DockModel {
     /// The minimized-window and badge sweeps, off the main thread: each app that does not answer
     /// costs its 0.3 s timeout, and on the main thread that froze magnification and clicks with it.
     /// Serial, so the two sweeps — and a context menu's window list — never ask at once.
-    private static let axQueue = DispatchQueue(label: "dev.kennyb.dockplus.ax", qos: .utility)
+    static let axQueue = DispatchQueue(label: "dev.kennyb.dockplus.ax", qos: .utility)
 
     /// Minimized is each app's own word for it: the windows it lists over Accessibility with
     /// AXMinimized set. Inferring it from the window server — off screen and on no Space — let
@@ -193,7 +193,7 @@ extension DockModel {
     }
 
     /// Off the main thread; see `axQueue`.
-    private nonisolated static func menuWindows(of pid: pid_t) -> [MenuWindows.Window] {
+    nonisolated static func menuWindows(of pid: pid_t) -> [MenuWindows.Window] {
         menuWindows(from: (WindowActions.windows(of: pid) ?? []).map { window in
             (WindowActions.windowID(of: window), WindowActions.string(of: window, kAXTitleAttribute),
              WindowActions.string(of: window, kAXSubroleAttribute))

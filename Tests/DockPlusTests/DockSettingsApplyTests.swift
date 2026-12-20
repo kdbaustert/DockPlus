@@ -46,6 +46,7 @@ final class DockSettingsApplyTests: XCTestCase {
             ("hoverIntensity", { $0.hoverIntensity = 25 }),
             ("bouncesOnLaunch", { $0.bouncesOnLaunch.toggle() }),
             ("clickHidesFrontmostApp", { $0.clickHidesFrontmostApp.toggle() }),
+            ("scrollSwitchesWindows", { $0.scrollSwitchesWindows.toggle() }),
             ("autoHides", { $0.autoHides.toggle() }),
             ("autoHidesOnlyWhenOverlapped", { $0.autoHidesOnlyWhenOverlapped.toggle() }),
             ("revealSensitivity", { $0.revealSensitivity = 12 }),

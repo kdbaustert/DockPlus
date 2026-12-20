@@ -472,12 +472,16 @@ enum WindowActions {
 
     /// The frontmost window of `pid` on screen now, leaving out `windowID`; nil when it has none.
     private static func windowInView(of pid: pid_t, besides windowID: CGWindowID) -> CGWindowID? {
+        onScreenWindows(of: pid).first { $0 != windowID }
+    }
+
+    /// The app's windows on screen now, front to back, its invisible helper windows among them.
+    nonisolated static func onScreenWindows(of pid: pid_t) -> [CGWindowID] {
         let onScreen = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []
-        return onScreen.lazy
+        return onScreen
             .filter { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 }
             .compactMap { $0[kCGWindowNumber as String] as? CGWindowID }
-            .first { $0 != windowID }
     }
 
     /// Whether `pid` has a window on some Desktop other than `trip`'s destination, where activating

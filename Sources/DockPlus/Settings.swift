@@ -81,6 +81,10 @@ final class DockSettings {
     var clickHidesFrontmostApp: Bool {
         didSet { store.set(clickHidesFrontmostApp, forKey: "clickHidesFrontmostApp") }
     }
+    /// Scrolling over a running app's icon steps through its windows.
+    var scrollSwitchesWindows: Bool {
+        didSet { store.set(scrollSwitchesWindows, forKey: "scrollSwitchesWindows") }
+    }
     var autoHides: Bool { didSet { store.set(autoHides, forKey: "autoHides") } }
     /// With auto-hide on: hide only while another window reaches into the bar, and otherwise stay
     /// shown. A second switch beside `autoHides` rather than turning it into a mode, so every saved
@@ -224,6 +228,7 @@ final class DockSettings {
         "hoverIntensity": 14.0,
         "bouncesOnLaunch": true,
         "clickHidesFrontmostApp": false,
+        "scrollSwitchesWindows": false,
         "autoHides": false,
         "autoHidesOnlyWhenOverlapped": false,
         "revealSensitivity": 3.0,
@@ -350,6 +355,7 @@ final class DockSettings {
         hoverIntensity = Self.ranged(store, "hoverIntensity", Self.hoverIntensityRange)
         bouncesOnLaunch = store.bool(forKey: "bouncesOnLaunch")
         clickHidesFrontmostApp = store.bool(forKey: "clickHidesFrontmostApp")
+        scrollSwitchesWindows = store.bool(forKey: "scrollSwitchesWindows")
         autoHides = store.bool(forKey: "autoHides")
         autoHidesOnlyWhenOverlapped = store.bool(forKey: "autoHidesOnlyWhenOverlapped")
         revealSensitivity = Self.ranged(store, "revealSensitivity", Self.revealSensitivityRange)

@@ -21,6 +21,9 @@ final class DockController {
     /// The item under the pointer at the last tick, for the grid: a click on its own stack's icon
     /// must reach the icon rather than close the grid on the way.
     private var hoveredItemID: String?
+    private var scrollSteps = ScrollSteps()
+    /// The icon `scrollSteps` is counting over.
+    private var scrolledItemID: String?
     /// The display this dock is anchored to, by id: an NSScreen instance goes stale across
     /// configuration changes, an id names the display for as long as it is attached.
     private(set) var displayID: CGDirectDisplayID
@@ -83,6 +86,7 @@ final class DockController {
         // fit its content.
         host.sizingOptions = []
         panel.contentView = host
+        panel.interceptsEvent = { [weak self] in self?.intercepts($0) ?? false }
         layoutPanel()
         panel.orderFrontRegardless()
 
@@ -244,6 +248,37 @@ final class DockController {
         else { return }
         model.menuOpened(item.id)
         if item.isRunning, let pid = item.pid { model.requestMenuWindows(for: pid) }
+    }
+
+    /// Scrolling and middle-clicking an app's icon, which SwiftUI has no gesture for. True when the
+    /// event was one of those and is used up.
+    private func intercepts(_ event: NSEvent) -> Bool {
+        guard model.drag == nil, let id = hoveredItemID,
+              let item = model.items.first(where: { $0.id == id }), item.kind == .app
+        else { return false }
+        switch event.type {
+        case .otherMouseDown where event.buttonNumber == 2:
+            model.openNewWindow(of: item)
+            return true
+        case .scrollWheel where settings.scrollSwitchesWindows && item.isRunning:
+            scroll(event, over: item)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func scroll(_ event: NSEvent, over item: DockItem) {
+        // The glide after the fingers lift would run on through several more windows.
+        guard event.momentumPhase.isEmpty else { return }
+        if event.phase == .began || scrolledItemID != item.id {
+            scrollSteps.restart()
+            scrolledItemID = item.id
+        }
+        let (x, y) = (event.scrollingDeltaX, event.scrollingDeltaY)
+        let step = scrollSteps.step(
+            delta: abs(x) > abs(y) ? x : y, isPrecise: event.hasPreciseScrollingDeltas, at: event.timestamp)
+        if step != 0 { model.stepThroughWindows(of: item, by: step) }
     }
 
     private func layoutPanel() {
@@ -836,6 +871,9 @@ extension NSScreen {
 }
 
 final class DockPanel: NSPanel {
+    /// Sees every event before the bar does, and keeps the ones it returns true for.
+    var interceptsEvent: ((NSEvent) -> Bool)?
+
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false
@@ -855,6 +893,10 @@ final class DockPanel: NSPanel {
     // Never key: clicking the dock must not take focus from the app being used.
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        if interceptsEvent?(event) != true { super.sendEvent(event) }
+    }
 }
 
 /// Takes the first click even though its window is never key — otherwise every dock click would
